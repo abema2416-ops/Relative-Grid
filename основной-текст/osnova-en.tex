@@ -79,8 +79,8 @@ Bounds and exact cases for $R(H)$ & L & §\ref{sec:reliefs}\\
 Rank bound $R\ge\operatorname{rank}A$ & L & §\ref{sec:reliefs}\\
 Where savings hide (tree method) & L+T & §\ref{sec:reliefs}\\
 Computational method: 30/30 hard instances, instances with 150--257 heights & E & §\ref{sec:compute}\\
-Segment rule: $\lseg\ge\ell_\alpha$; equality when $\ell_\alpha\le2$ & T & §\ref{sec:seg}\\
-Segment rule in general & E & §\ref{sec:seg}, Conjecture~\ref{conj:seg}\\
+Segment rule: $\lseg\ge\ell_\alpha$; equality when $\ell_\alpha\le3$ & T & §\ref{sec:seg}\\
+Segment rule for $\ell_\alpha\ge4$ & E & §\ref{sec:seg}, Conjecture~\ref{conj:seg}\\
 Lower bound for reliefs & T (model) / E & §\ref{sec:reliefs}, Conjecture~\ref{conj:relief}\\
 \bottomrule
 \end{longtable}
@@ -403,10 +403,18 @@ Results (programs in the repository): all 30 hard test instances solved exactly;
 A \emph{segment} of an object along axis $i$ is a maximal run of consecutive cells. A \emph{segment step} (axis $i$ and direction $s$ fixed): \emph{multiply} — stretch by $f\ge2$ the union of several segments from different lines with a common start; \emph{extend} — stretch by $a+1$ the end cells of several segments from different lines with a common end. $\lseg(O)$ is the least number of such steps.
 
 \begin{theorem}\label{thm:seg}
-(a) $\lseg(O)\ge\ell_\alpha(O)$ for every $O$. (b) If $\ell_\alpha(O)\le2$, then $\lseg(O)=\ell_\alpha(O)$ in every dimension.
+(a) $\lseg(O)\ge\ell_\alpha(O)$ for every $O$. (b) If $\ell_\alpha(O)\le2$, then $\lseg(O)=\ell_\alpha(O)$ in every dimension. (c) If $\ell_\alpha(O)=3$, then $\lseg(O)=3$ in every dimension.
 \end{theorem}
 \begin{proof}
 (a) Every step is a special case of $\alpha^\uparrow$. (b) After one step the object is a row $R$ along axis $i$. A second step along an axis $j\ne i$: the anchor is common, $t=0$ for all group cells, each becomes a column — a ``multiply'' step of length-1 segments with a common start. A second step along axis $i$: the image of the cell with $t=0$ occupies positions $a,\dots,a+f-1$, so by P3 the cell $a+1$ is in the group, and by induction the whole tail of the row from $a$ is; the result is a solid row built in one step.
+
+(c) The first two steps give a segment or a comb $C$ (Theorem~\ref{thm:comb}); the third step acts on $C$. If $C$ is a segment, the result is a comb or a segment, and (b) applies. Let $C$ be a comb: spine $S=[l,r]$ along axis $i$ at level $c_0$, teeth of length $g$ along axis $j$ (say upward) over positions $T$. In a comb built by two stretches \emph{all} neighbouring pairs are glued. This gives a simple rule for a \emph{fully glued} segment $[u,v]$ on a line along the stretch axis (anchor $a$): if the group meets it, it occupies a tail $[p,v]$ with $p=a$ or $p=u$. Indeed, if a group cell $q$ has a neighbour $q+1$ outside the group, the image of $q$ either covers $q+1$ (violating P3) or leaves it (breaking a gluing, violating P5); if the first group cell is $p>u$ and $p\ne a$, its image starts beyond $p$ and the gluing with $p-1$ breaks.
+
+\emph{A step along a third axis $k\notin\{i,j\}$.} All cells of $C$ have the same $k$-coordinate, $t=0$, and each group cell becomes a column of length $f$: a ``multiply'' step on length-1 segments with a common start.
+
+\emph{A step along $j$ (along the teeth).} Each line along $j$ holds one fully glued segment $[c_0,\mathrm{top}]$, all starting at level $c_0$. Upward: by the rule, the group in each touched line is $[a,\mathrm{top}]$. If $a=c_0$ this is ``multiply'' on segments with common start $c_0$; if $a>c_0$ only teeth are touched, all with top $c_0+g$, and the result equals ``extend'' of these segments' ends by $f'=(f-1)(c_0+g-a+1)+1$. Downward: the group in each touched line is $[c_0,B]$ with a common $B$; the lower end moves down by $(f-1)(B-c_0+1)$, i.e.\ ``extend'' of segments with common end $c_0$.
+
+\emph{A step along $i$ (along the spine), say towards increasing $i$.} A group cell at position $x>a$ moves, so by P5 all its glued neighbours across the axis — its whole tooth and its spine cell — are in the group too. If the spine is untouched, the group lies in the tooth over $x=a$ (at levels $Y$); by the rule $a+1\notin T$, by P3 there are no teeth at $a+1,\dots,a+f-1$, and the result is $C$ plus ``flags'' of length $f-1$ to the right at levels $Y$: the third step is ``extend'' of segments with common end $a$. If the spine is touched, its group is $[a,r]$, all teeth right of $a$ are entirely in the group, and the tooth over $a$ (if $a\in T$) at some levels $Y$ (at all of them if $a+1\in T$). The result: spine $[l,\,a+f(r-a+1)-1]$, teeth over $T\cap[l,a]$ and over $a+f(x-a),\dots,a+f(x-a)+f-1$ for $x\in T$, $x>a$, and flags over $a$ at levels $Y$. It is built by three segment steps: the spine; all teeth at once (``multiply'' spine cells with common start); the flags (``extend'' ends with common end $a$; cells $a+1,\dots,a+f-1$ at those levels are free). The opposite direction is symmetric.
 \end{proof}
 
 \begin{example}
@@ -416,6 +424,7 @@ A $3\times3$ ring by segment steps: a row $\times3$; the two end cells (length-1
 \begin{conjecture}[segment rule]\label{conj:seg}
 $\lseg(O)=\ell_\alpha(O)$ for every $O$ obtainable by stretches.
 \end{conjecture}
+Proven for $\ell_\alpha\le3$ (Theorem~\ref{thm:seg}(c)). The obstacle for $\ell_\alpha\ge4$: a stretch can shift a whole segment (its start differs from the anchor), which is not a segment step; in the proof of (c) such a shift could be ``re-planned'' — the shifted teeth are built directly in the second step. The general case needs such re-planning of the whole chain (a normal form for chains).
 
 Verification — exhaustive search over all chains of stretches with arbitrary zones (under P3 and P5); by Theorem~\ref{thm:dec} the numbers are exact:
 
@@ -516,7 +525,7 @@ Two parts, 55 theorems in total, only the axioms \texttt{propext}, \texttt{Class
 
 (2) \texttt{lean-mathlib/Setka2/*.lean} (the same Lean version and Mathlib of the same version): 9 theorems — the rank bound, the counting part of the tree method, and the preimage count in the exact loss formula. Build: \texttt{lake exe cache get}, then \texttt{lake build}.
 
-Theorem names are given next to the statements. Not formalized: limits (need measure theory), the topological formulation of holes, the published NP-completeness, the relation $\lc\le\ell\le\lc+2$ (needs gluings recorded in chains), the segment rule for $\ell_\alpha\le2$, the lower bound in the column model. Text proofs are given for these.
+Theorem names are given next to the statements. Not formalized: limits (need measure theory), the topological formulation of holes, the published NP-completeness, the relation $\lc\le\ell\le\lc+2$ (needs gluings recorded in chains), the segment rule for $\ell_\alpha\le3$, the lower bound in the column model. Text proofs are given for these.
 
 \section{Related work}\label{sec:related}
 
