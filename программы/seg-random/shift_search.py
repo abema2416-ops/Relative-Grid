@@ -40,6 +40,7 @@ for it in range(N):
     if not ok: continue
     tested+=1
     d=lseg(cells,dim,L,4)
+    print("ok" if d is not None else "NONE", len(cells), d, flush=True)
     if d is None:
         found+=1; print("CANDIDATE",sorted(norm(cells)),chain,flush=True)
 print("tested",tested,"candidates",found,flush=True)
