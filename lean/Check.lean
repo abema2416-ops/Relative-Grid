@@ -42,3 +42,7 @@ open Setka
 #print axioms Setka.Core.stretch_shift
 #print axioms Setka.Core.sigma_shift
 #print axioms Setka.Core.shrink_shift
+#print axioms Setka.Core.first_step
+#print axioms Setka.Core.same_axis
+#print axioms Setka.Core.other_axis
+#print axioms Setka.Core.two_stretches

@@ -73,7 +73,7 @@ Gluings and holes in the plane & L+T & §\ref{sec:holes}\\
 $m(O)\le\lc(O)\le|O|-1$; a box in $k$ actions & L+T & §\ref{sec:count}\\
 $\lc\le\ell\le\lc+2$; bounding box $+\sigma$ in $n+1$ & T & §\ref{sec:count}\\
 Computability of $\ell$ without loss & L+T & §\ref{sec:count}\\
-Shapes in 2 stretches are combs; frames and ``plus'' need 3 & T + E & §\ref{sec:comb}\\
+Shapes in 2 stretches are combs; frames and ``plus'' need 3 & L+T & §\ref{sec:comb}\\
 Reliefs: $R(H)$ and normal set basis; the factor problem $R(H)$ is NP-hard (not $\ell$ itself) & L+T+K & §\ref{sec:reliefs}\\
 Bounds and exact cases for $R(H)$ & L & §\ref{sec:reliefs}\\
 Rank bound $R\ge\operatorname{rank}A$ & L & §\ref{sec:reliefs}\\
@@ -307,7 +307,7 @@ For chains of stretches (optionally with gluings) in any dimension: $\ell_\alpha
 \end{theorem}
 \begin{proof}
 Construction: the spine is one stretch; then the group $T$ is stretched along $e_j$ in direction $s$ by $g+1$. All cells of $T$ have the same $j$-coordinate, so $t=0$ and each $p\in T$ becomes the column $p,\dots,p+s\,g\,e_j$. P3 holds: the line along $e_j$ through $p$ contains no other cells. P5 holds: the image of a cell contains the cell itself, so spine neighbours remain neighbours.
-Conversely, after the first step we have a segment $S$ along some axis $i$. A second step along $i$ gives a solid segment (the proof of Theorem~\ref{thm:seg}(b) uses only P3). A second step along $j\ne i$: all group cells have the same $j$-coordinate, so $t=0$, and the result is a comb with $T=G$, $g=f-1$. Gluings do not move cells.
+Conversely, after the first step we have a segment $S$ along some axis $i$. A second step along $i$ gives a solid segment (the proof of Theorem~\ref{thm:seg}(b) uses only P3). A second step along $j\ne i$: all group cells have the same $j$-coordinate, so $t=0$, and the result is a comb with $T=G$, $g=f-1$. Gluings do not move cells. In Lean (the converse direction): \lean{first\_step}, \lean{same\_axis}, \lean{other\_axis}, \lean{two\_stretches}.
 \end{proof}
 
 \begin{proposition}[exact values]
@@ -510,9 +510,9 @@ An analogue of Theorem~\ref{thm:holes} in dimension 3 with partial gluings and f
 
 \section{Formal verification}
 
-Two parts, 51 theorems in total, only the axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}, no \texttt{sorry}.
+Two parts, 55 theorems in total, only the axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}, no \texttt{sorry}.
 
-(1) \texttt{lean/Setka/*.lean} (Lean~4, version 4.37.0-rc1, no external libraries): 42 theorems. \texttt{Core.lean} is a machine record of the core: points of $\Z^n$, objects, $\alpha^\uparrow$, $\alpha^\downarrow$, $\sigma$, $\beta$, P3, chains, translation. Build: \texttt{lake build}; axioms: \texttt{lake env lean Check.lean}.
+(1) \texttt{lean/Setka/*.lean} (Lean~4, version 4.37.0-rc1, no external libraries): 46 theorems. \texttt{Core.lean} is a machine record of the core: points of $\Z^n$, objects, $\alpha^\uparrow$, $\alpha^\downarrow$, $\sigma$, $\beta$, P3, chains, translation. Build: \texttt{lake build}; axioms: \texttt{lake env lean Check.lean}.
 
 (2) \texttt{lean-mathlib/Setka2/*.lean} (the same Lean version and Mathlib of the same version): 9 theorems — the rank bound, the counting part of the tree method, and the preimage count in the exact loss formula. Build: \texttt{lake exe cache get}, then \texttt{lake build}.
 
