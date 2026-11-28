@@ -73,6 +73,7 @@ Gluings and holes in the plane & L+T & §\ref{sec:holes}\\
 $m(O)\le\lc(O)\le|O|-1$; a box in $k$ actions & L+T & §\ref{sec:count}\\
 $\lc\le\ell\le\lc+2$; bounding box $+\sigma$ in $n+1$ & T & §\ref{sec:count}\\
 Computability of $\ell$ without loss & L+T & §\ref{sec:count}\\
+Shapes in 2 stretches are combs; frames and ``plus'' need 3 & T + E & §\ref{sec:comb}\\
 Reliefs: $R(H)$ and normal set basis; the factor problem $R(H)$ is NP-hard (not $\ell$ itself) & L+T+K & §\ref{sec:reliefs}\\
 Bounds and exact cases for $R(H)$ & L & §\ref{sec:reliefs}\\
 Rank bound $R\ge\operatorname{rank}A$ & L & §\ref{sec:reliefs}\\
@@ -293,6 +294,41 @@ For $\mathcal A=\{\alpha^\uparrow\}$ and $\mathcal A=\{\alpha^\uparrow,\beta_\pm
 
 Consequence: all searches in bounded boxes in §\ref{sec:seg} are exact. With compressions and $\sigma$ a shape may leave the box, and the question is open (Problem~\ref{pr:dec}).
 
+\subsection{Exact values for simple shapes}\label{sec:comb}
+
+\begin{definition}
+A \emph{comb} is a shape $O=S\cup\{p+s\,k\,e_j: p\in T,\ 1\le k\le g\}$, where $S$ is a segment along axis $i$ (the ``spine''), $j\ne i$, $s=\pm1$, $g\ge1$ (tooth length), and $T\subset S$ is nonempty (the tooth bases). All teeth have the same length and point the same way.
+\end{definition}
+
+Combs include rectangles ($T=S$), the letters L, T, Π, Ш, E and any ``hair comb''.
+
+\begin{theorem}[shapes in two stretches]\label{thm:comb}
+For chains of stretches (optionally with gluings) in any dimension: $\ell_\alpha(O)=0$ only for one cell; $\ell_\alpha(O)=1$ exactly for segments; $\ell_\alpha(O)=2$ exactly for combs that are not segments.
+\end{theorem}
+\begin{proof}
+Construction: the spine is one stretch; then the group $T$ is stretched along $e_j$ in direction $s$ by $g+1$. All cells of $T$ have the same $j$-coordinate, so $t=0$ and each $p\in T$ becomes the column $p,\dots,p+s\,g\,e_j$. P3 holds: the line along $e_j$ through $p$ contains no other cells. P5 holds: the image of a cell contains the cell itself, so spine neighbours remain neighbours.
+Conversely, after the first step we have a segment $S$ along some axis $i$. A second step along $i$ gives a solid segment (the proof of Theorem~\ref{thm:seg}(b) uses only P3). A second step along $j\ne i$: all group cells have the same $j$-coordinate, so $t=0$, and the result is a comb with $T=G$, $g=f-1$. Gluings do not move cells.
+\end{proof}
+
+\begin{proposition}[exact values]
+(a) A shape that is not a comb needs at least 3 stretches; in particular any shape with a hole, a ``plus'', the letters Z and S.
+(b) A frame (ring) $a\times b$, $a,b\ge3$: $\ell_\alpha=3$; with all joints glued, exactly $4$ actions are needed without loss (stretches and gluings).
+(c) A ``plus'' with arms of length $\ge1$: $\ell_\alpha=3$.
+\end{proposition}
+\begin{proof}
+(a) A comb surrounds no empty cell and has teeth on one side of the spine only.
+(b) A row of length $a$; the two end columns down by $b-1$ (letter Π); the lower left cell rightwards by $a-1$ — its images occupy positions $0,\dots,a-2$ and miss the right column. Three stretches, and no fewer by (a). For the glued frame $d=1$ and stretches do not change $d$ (Theorem~\ref{thm:holes}(b)), so at least one gluing is needed: $3+1=4$, and this suffices — glue the remaining crack.
+(c) A row through the centre; the centre up; the centre down (the images of the centre contain it, so P3 and P5 hold).
+\end{proof}
+
+Check: in the $4\times5$ box all 460 shapes with $\ell_\alpha\le2$ are exactly the combs (exhaustive search, program \texttt{программы/relief-bfs}).
+
+\paragraph{A generalized conjecture.} Let $c_k(O)$ be the number of \emph{distinct} values of the number of cells on lines parallel to axis $k$. For a relief, vertical $c_k$ is the number of distinct heights, so Conjecture~\ref{conj:relief} is a special case of:
+\begin{conjecture}\label{conj:lines}
+For every shape built by stretches (and gluings/ungluings) in $\ell\ge1$ actions, $c_k(O)\le2^{\ell-1}$ for every axis $k$.
+\end{conjecture}
+Checked exhaustively on all shapes reachable in 3 actions in the $3\times6$ and $4\times5$ boxes and in 4 actions in the $3\times4$ box (about 42 thousand shapes, with and without ungluing). Doubling \emph{per step} is false (e.g.\ the S shape yields three distinct values from one in a single step), so a proof must be global.
+
 \section{Reliefs and hardness of counting}\label{sec:reliefs}
 
 A relief: a base $B\subset\Z^{n-1}$, heights $h\colon B\to\{1,2,\dots\}$, $O=\{(b,j):0\le j<h(b)\}$. In the \emph{column model} the base is built first, then zones of whole columns are stretched upward; a height is the product of factors. $H$ is the set of heights greater than 1, $D=|H|$, $R(H)$ the least number of factors such that every height is a product of a subset of them. Then $\ell(O)\le\ell(B)+R(H)$.
@@ -457,7 +493,7 @@ Is computing $\ell$ NP-hard for reliefs (arbitrary chains) and in general?
 Is $\ell$ computable when compressions and $\sigma$ are allowed?
 \end{problem}
 \begin{problem}
-Conjectures~\ref{conj:seg} and~\ref{conj:relief}.
+Conjectures~\ref{conj:seg}, \ref{conj:relief} and~\ref{conj:lines}.
 \end{problem}
 \begin{problem}
 For which classes of height sets is $R(H)$ computable in polynomial time? Is there a constant-factor approximation?
