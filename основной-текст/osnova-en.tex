@@ -426,6 +426,17 @@ $\lseg(O)=\ell_\alpha(O)$ for every $O$ obtainable by stretches.
 \end{conjecture}
 Proven for $\ell_\alpha\le3$ (Theorem~\ref{thm:seg}(c)). The obstacle for $\ell_\alpha\ge4$: a stretch can shift a whole segment (its start differs from the anchor), which is not a segment step; in the proof of (c) such a shift could be ``re-planned'' — the shifted teeth are built directly in the second step. The general case needs such re-planning of the whole chain (a normal form for chains).
 
+\paragraph{The glued-piece variant.} Call a \emph{piece} a maximal run of cells along an axis in which neighbours are pairwise glued (a crack separates pieces). Replacing segments by pieces in the ``multiply'' and ``extend'' steps gives a rule of the same kind. Both variants were checked exhaustively on all shapes in the boxes $3\times4$ (up to 4 steps), $3\times6$ and $4\times5$ (up to 3 steps): 18\,482 shapes in total, and both variants agreed with $\ell_\alpha$ on every one.
+
+\begin{lemma}[tail rule]\label{lem:tail}
+Let a stretch along an axis with anchor $a$ (in the increasing direction) touch a piece $[u,v]$. Then the group occupies a tail $[p,v]$ of it, with $p=a$ (if $u\le a\le v$) or $p=u$.
+\end{lemma}
+\begin{proof}
+If a group cell $q$ has a neighbour $q+1$ in the piece outside the group, the image of $q$ either covers $q+1$ (violating P3) or leaves it (breaking a gluing, violating P5). If the first group cell of the piece is $p>u$ and $p\ne a$, its image starts beyond $p$, and the gluing with $p-1$ breaks.
+\end{proof}
+
+So on each piece a stretch does one of three things: (1) $p=a=u$ — the piece is multiplied from its start: exactly a ``multiply'' step (piece lengths may differ); (2) $u<a$ — the tail from the anchor is multiplied, and the piece grows by $(f-1)(v-a+1)$ — different pieces may grow by different amounts; (3) $p=u>a$ — the whole piece is shifted and stretched. Cases (2) and (3) are all that separates a general proof from a finished one: one must show they can always be ``re-planned'' into piece steps without lengthening the chain. The proof of (c) does exactly this for three steps.
+
 Verification — exhaustive search over all chains of stretches with arbitrary zones (under P3 and P5); by Theorem~\ref{thm:dec} the numbers are exact:
 
 \begin{center}
