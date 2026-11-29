@@ -80,7 +80,7 @@ Rank bound $R\ge\operatorname{rank}A$ & L & §\ref{sec:reliefs}\\
 Where savings hide (tree method) & L+T & §\ref{sec:reliefs}\\
 Computational method: 30/30 hard instances, instances with 150--257 heights & E & §\ref{sec:compute}\\
 Segment rule: $\lseg\ge\ell_\alpha$; equality when $\ell_\alpha\le3$ & T & §\ref{sec:seg}\\
-Segment rule for $\ell_\alpha\ge4$ & E & §\ref{sec:seg}, Conjecture~\ref{conj:seg}\\
+Segment rule for $\ell_\alpha\ge4$ is false (an 11-cell counterexample) & E + T & §\ref{sec:seg}, Theorem~\ref{conj:seg}\\
 Lower bound for reliefs & T (model) / E & §\ref{sec:reliefs}, Conjecture~\ref{conj:relief}\\
 \bottomrule
 \end{longtable}
@@ -421,10 +421,15 @@ A \emph{segment} of an object along axis $i$ is a maximal run of consecutive cel
 A $3\times3$ ring by segment steps: a row $\times3$; the two end cells (length-1 segments with a common start) upward $\times3$; the upper left segment rightward $\times2$ — three stretches, as in the shortest chain $\ell_\alpha=3$.
 \end{example}
 
-\begin{conjecture}[segment rule]\label{conj:seg}
-$\lseg(O)=\ell_\alpha(O)$ for every $O$ obtainable by stretches.
-\end{conjecture}
-Proven for $\ell_\alpha\le3$ (Theorem~\ref{thm:seg}(c)). The obstacle for $\ell_\alpha\ge4$: a stretch can shift a whole segment (its start differs from the anchor), which is not a segment step; in the proof of (c) such a shift could be ``re-planned'' — the shifted teeth are built directly in the second step. The general case needs such re-planning of the whole chain (a normal form for chains).
+\begin{theorem}[the segment rule fails at four steps]\label{conj:seg}
+There is a shape $O$ of 11 cells with $\ell_\alpha(O)=4$ and $\lseg(O)=5$:
+\begin{center}\texttt{\#\#..}\quad\texttt{\#\#\#\#}\quad\texttt{\#\#.\#}\quad\texttt{..\#\#}\end{center}
+(rows from top to bottom). A chain of 4 stretches: a column of three cells; the middle cell rightwards $\times2$; the new cell downwards $\times3$; then a leftward stretch $\times2$ whose group contains the whole left column — its start differs from the anchor, so it is \emph{shifted as a whole}.
+\end{theorem}
+\begin{proof}
+The chain was checked step by step (P3 and P5 hold). That three steps do not suffice and that segment steps need exactly 5 was checked by exhaustive search in the $4\times4$ box (by Theorem~\ref{thm:dec} the search is exact: all intermediate shapes lie in the final frame) with two independent programs. The glued-piece variant gives the same answer: 5.
+\end{proof}
+This is exactly case (3) below — shifting a whole piece, which could be ``re-planned'' for three steps but no longer for four. Summary: the segment rule is \emph{exact} for $\ell_\alpha\le3$ (Theorem~\ref{thm:seg}) and \emph{false} in general. Exhaustive search: in the $3\times5$ box up to 5 steps all 4\,375 shapes agree; in the $4\times4$ box up to 4 steps 8 of 7\,176 shapes disagree; in $4\times5$ up to 4 steps, 56 of 45\,232.
 
 \paragraph{The glued-piece variant.} Call a \emph{piece} a maximal run of cells along an axis in which neighbours are pairwise glued (a crack separates pieces). Replacing segments by pieces in the ``multiply'' and ``extend'' steps gives a rule of the same kind. Both variants were checked exhaustively on all shapes in the boxes $3\times4$ (up to 4 steps), $3\times6$ and $4\times5$ (up to 3 steps): 18\,482 shapes in total, and both variants agreed with $\ell_\alpha$ on every one.
 
@@ -435,7 +440,7 @@ Let a stretch along an axis with anchor $a$ (in the increasing direction) touch 
 If a group cell $q$ has a neighbour $q+1$ in the piece outside the group, the image of $q$ either covers $q+1$ (violating P3) or leaves it (breaking a gluing, violating P5). If the first group cell of the piece is $p>u$ and $p\ne a$, its image starts beyond $p$, and the gluing with $p-1$ breaks.
 \end{proof}
 
-So on each piece a stretch does one of three things: (1) $p=a=u$ — the piece is multiplied from its start: exactly a ``multiply'' step (piece lengths may differ); (2) $u<a$ — the tail from the anchor is multiplied, and the piece grows by $(f-1)(v-a+1)$ — different pieces may grow by different amounts; (3) $p=u>a$ — the whole piece is shifted and stretched. Cases (2) and (3) are all that separates a general proof from a finished one: one must show they can always be ``re-planned'' into piece steps without lengthening the chain. The proof of (c) does exactly this for three steps.
+So on each piece a stretch does one of three things: (1) $p=a=u$ — the piece is multiplied from its start: exactly a ``multiply'' step (piece lengths may differ); (2) $u<a$ — the tail from the anchor is multiplied, and the piece grows by $(f-1)(v-a+1)$ — different pieces may grow by different amounts; (3) $p=u>a$ — the whole piece is shifted and stretched. For three steps, cases (2) and (3) can be ``re-planned'' into piece steps without lengthening the chain (the proof of (c)); for four steps case (3) no longer can — this gives the counterexample above.
 
 Verification — exhaustive search over all chains of stretches with arbitrary zones (under P3 and P5); by Theorem~\ref{thm:dec} the numbers are exact:
 
@@ -513,7 +518,7 @@ Is computing $\ell$ NP-hard for reliefs (arbitrary chains) and in general?
 Is $\ell$ computable when compressions and $\sigma$ are allowed?
 \end{problem}
 \begin{problem}
-Conjectures~\ref{conj:seg}, \ref{conj:relief} and~\ref{conj:lines}.
+Conjectures~\ref{conj:relief} and~\ref{conj:lines}. Which natural family of steps (wider than segment steps, narrower than all stretches) gives the exact $\ell_\alpha$?
 \end{problem}
 \begin{problem}
 For which classes of height sets is $R(H)$ computable in polynomial time? Is there a constant-factor approximation?
