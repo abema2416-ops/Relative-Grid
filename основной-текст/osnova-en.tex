@@ -276,7 +276,7 @@ Let $m(O)$ be the number of axes along which the cells of $O$ have two distinct 
 (a) $m(O)\le\lc(O)$ for every object and every chain in the core (\lean{axes\_le\_length}). (b) If $O$ is side-connected, $\ell_\alpha(O)\le|O|-1$, with a lossless chain. (c) A box with sides $\ge2$ along $k$ axes: $\lc=k$, and also $k$ with all neighbour gluings. (d) $\lc(O)\le\ell(O,S)\le\lc(O)+2$. (e) If $\sigma$ is allowed, $\lc(O)\le n+1$ for every $O$, and such a chain loses $|P|-|O|$ bits ($P$ — the smallest box containing $O$).
 \end{theorem}
 \begin{proof}
-(a) Values of the $i$-th coordinate grow only under $\alpha$ along axis $i$; formally — \lean{step\_spreads}, \lean{chain\_spreads}. (b) Breadth-first traversal of the neighbour graph; each step — \lean{grow\_one}. (c) One stretch per axis; stretches glue all side neighbours by themselves. (d) Append $\beta_-(S'\setminus S)$ and $\beta_+(S\setminus S')$. (e) A bounding box in $\le n$ stretches and $\sigma_{P\setminus O}$ with $2^{|P\setminus O|}$ preimages.
+(a) Values of the $i$-th coordinate grow only under $\alpha$ along axis $i$; formally — \lean{step\_spreads}, \lean{chain\_spreads}. (b) Breadth-first traversal of the neighbour graph; each step — \lean{grow\_one}. (c) One stretch per axis; stretches glue all side neighbours by themselves. (d) Append $\beta_-(S'\setminus S)$ and $\beta_+(S\setminus S')$ (\lean{beta\_two}). (e) A bounding box in $\le n$ stretches and $\sigma_{P\setminus O}$ with $2^{|P\setminus O|}$ preimages.
 \end{proof}
 
 \begin{example}
@@ -530,13 +530,13 @@ An analogue of Theorem~\ref{thm:holes} in dimension 3 with partial gluings and f
 
 \section{Formal verification}
 
-Two parts, 55 theorems in total, only the axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}, no \texttt{sorry}.
+Two parts, 57 theorems in total, only the axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}, no \texttt{sorry}.
 
-(1) \texttt{lean/Setka/*.lean} (Lean~4, version 4.37.0-rc1, no external libraries): 46 theorems. \texttt{Core.lean} is a machine record of the core: points of $\Z^n$, objects, $\alpha^\uparrow$, $\alpha^\downarrow$, $\sigma$, $\beta$, P3, chains, translation. Build: \texttt{lake build}; axioms: \texttt{lake env lean Check.lean}.
+(1) \texttt{lean/Setka/*.lean} (Lean~4, version 4.37.0-rc1, no external libraries): 48 theorems. \texttt{Core.lean} is a machine record of the core: points of $\Z^n$, objects, $\alpha^\uparrow$, $\alpha^\downarrow$, $\sigma$, $\beta$, P3, chains, translation. Build: \texttt{lake build}; axioms: \texttt{lake env lean Check.lean}.
 
 (2) \texttt{lean-mathlib/Setka2/*.lean} (the same Lean version and Mathlib of the same version): 9 theorems — the rank bound, the counting part of the tree method, and the preimage count in the exact loss formula. Build: \texttt{lake exe cache get}, then \texttt{lake build}.
 
-Theorem names are given next to the statements. Not formalized: limits (need measure theory), the topological formulation of holes, the published NP-completeness, the relation $\lc\le\ell\le\lc+2$ (needs gluings recorded in chains), the segment rule for $\ell_\alpha\le3$, the lower bound in the column model. Text proofs are given for these.
+Theorem names are given next to the statements. Not formalized: limits (need measure theory), the topological formulation of holes, the published NP-completeness, the segment rule for $\ell_\alpha\le3$, the lower bound in the column model. Text proofs are given for these.
 
 \section{Related work}\label{sec:related}
 

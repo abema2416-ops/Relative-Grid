@@ -303,7 +303,7 @@ $4\times4\times4$ & 3 & $\le3$ & $4\,760\,995$\\
 
 \section{形式化与程序}\label{sec:formal}
 
-系统核心用 Lean~4 \cite{lean} 写成（版本 4.37.0-rc1，无外部库）：点、物体、操作 $\alpha$、$\sigma$、$\beta$、规则 P3 与操作链的定义，以及 46 个定理，只依赖标准公理（\texttt{propext}、\texttt{Classical.choice}、\texttt{Quot.sound}），没有缺口（\texttt{sorry}）。机器检验的内容包括：定理~\ref{thm:bounds}(a) 的下界 $m(O)\le\ell(O)$（对整个核心成立）；拉伸无损失；$\sigma$ 的原像；引理~\ref{lem:bit} 的结构部分；定理~\ref{thm:loss} 的生长步骤；拉伸下外接框不缩小（因此第~\ref{sec:conj} 节中有界范围内的穷举是精确的）；定理~\ref{thm:np} 中归约的关键步骤；拉伸下的格点计数与无重叠；压缩下格点的合并；引理~\ref{lem:bit} 中的计数；定理~\ref{thm:R} 的 (a)–(c) 及 (d) 的替换步骤；$90^\circ$ 旋转的可逆性；定理~\ref{thm:affine}(a,b) 的格点部分；全部 256 种构型的顶点计数及定理~\ref{thm:holes} 的 (b)–(d)。未形式化的有：定理~\ref{thm:holes}(a) 的拓扑部分、极限以及 NP 困难性（后者依赖已发表的结果 \cite{jiang}）。 另有 9 个定理（秩下界、树方法的计数部分、精确损失公式中的原像计数）在 \texttt{lean-mathlib} 文件夹中借助 Mathlib 库验证。
+系统核心用 Lean~4 \cite{lean} 写成（版本 4.37.0-rc1，无外部库）：点、物体、操作 $\alpha$、$\sigma$、$\beta$、规则 P3 与操作链的定义，以及 48 个定理，只依赖标准公理（\texttt{propext}、\texttt{Classical.choice}、\texttt{Quot.sound}），没有缺口（\texttt{sorry}）。机器检验的内容包括：定理~\ref{thm:bounds}(a) 的下界 $m(O)\le\ell(O)$（对整个核心成立）；拉伸无损失；$\sigma$ 的原像；引理~\ref{lem:bit} 的结构部分；定理~\ref{thm:loss} 的生长步骤；拉伸下外接框不缩小（因此第~\ref{sec:conj} 节中有界范围内的穷举是精确的）；定理~\ref{thm:np} 中归约的关键步骤；拉伸下的格点计数与无重叠；压缩下格点的合并；引理~\ref{lem:bit} 中的计数；定理~\ref{thm:R} 的 (a)–(c) 及 (d) 的替换步骤；$90^\circ$ 旋转的可逆性；定理~\ref{thm:affine}(a,b) 的格点部分；全部 256 种构型的顶点计数及定理~\ref{thm:holes} 的 (b)–(d)。未形式化的有：定理~\ref{thm:holes}(a) 的拓扑部分、极限以及 NP 困难性（后者依赖已发表的结果 \cite{jiang}）。 另有 9 个定理（秩下界、树方法的计数部分、精确损失公式中的原像计数）在 \texttt{lean-mathlib} 文件夹中借助 Mathlib 库验证。
 
 所有穷举都由 Python 和 C++ 程序完成；程序、数据和 Lean 文件均已公开（见首页脚注中的链接）。
 
