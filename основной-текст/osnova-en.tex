@@ -31,7 +31,7 @@
 \newcommand{\lean}[1]{\texttt{#1}}
 \DeclareMathOperator{\vol}{vol}
 
-\title{\textbf{The Relative Grid}\\[4pt] \large Main text, version 2.3}
+\title{\textbf{The Relative Grid}\\[4pt] \large Main text, version 2.4}
 \author{Muhammad Zafarov\thanks{Author of the system, its definitions and conjectures. Proofs and text prepared with the help of the AI assistant Claude (Anthropic). Text licensed under CC~BY~4.0, programs and Lean files under MIT. Repository: \url{https://github.com/abema2416-ops/Relative-Grid}.}}
 \date{3 December 2026}
 
@@ -84,7 +84,7 @@ Segment rule: $\lseg\ge\ell_\alpha$; equality when $\ell_\alpha\le3$ & T & §\re
 Segment rule for $\ell_\alpha\ge4$ is false (an 11-cell counterexample) & E + T & §\ref{sec:seg}, Theorem~\ref{conj:seg}\\
 Tail rule: in each piece the group of a stretch is empty or the tail from $\max(u,a)$ & L+T, E & Lemma~\ref{lem:tail}\\
 General piece rule with a shift: $\ell_{\mathrm{kus}}=\ell_\alpha$ for any number of steps, in any dimension & L+T, E & Theorem~\ref{thm:kus}\\
-Shift rule: the same steps without mixing ``extend'' with the others (conjecture) & E & Conjecture~\ref{conj:shift}\\
+Mixing is necessary: a 12-cell shape with $\ell_\alpha=4$ needs 5 steps of kinds (A) and (B); for $\ell_\alpha\le3$ they suffice & T + E & Theorem~\ref{thm:mix}\\
 Lower bound for reliefs & T (model) / E & §\ref{sec:reliefs}, Conjecture~\ref{conj:relief}\\
 \bottomrule
 \end{longtable}
@@ -506,11 +506,40 @@ A stretch step is given by an axis, a direction, a factor, a level $a$ (one of t
 
 In the $4\times4$ box up to 4 steps (7\,176 shapes) piece steps give $\ell_\alpha$ for every shape, while the old ``multiply'' and ``extend'' steps fail to build 8 of them in 4 steps (among them the counterexample of Theorem~\ref{conj:seg}).
 
-\paragraph{Is mixing needed?} In a general step all three kinds may occur in one action. On the checked shapes two kinds of steps suffice, without mixing ``extend'' with the others: (A) stretch \emph{whole} pieces from level $a$ --- the first piece starts at $a$ and is multiplied, the others lie further and are shifted; (B) extend the end cells of pieces with a common end. In the $4\times4$ box up to 4 steps these steps gave $\ell_\alpha$ on all 7\,176 shapes.
+\paragraph{Is mixing needed?} In a general step all three kinds may occur in one action. Can one do with two kinds of steps, without mixing ``extend'' with the others: (A) stretch \emph{whole} pieces from level $a$ --- the first piece starts at $a$ and is multiplied, the others lie further and are shifted; (B) extend the end cells of pieces with a common end? Denote the least number of such steps by $\ell_{\mathrm{AB}}$. Segment steps are special cases of (A) and (B) (in the proof of Theorem~\ref{thm:seg} all intermediate shapes are fully glued, so segments there coincide with pieces), hence $\ell_{\mathrm{AB}}=\ell_\alpha$ when $\ell_\alpha\le3$. In general, no.
 
-\begin{conjecture}[shift rule]\label{conj:shift}
-For every object the least number of steps of kinds (A) and (B) equals $\ell_\alpha$.
-\end{conjecture}
+\begin{theorem}[mixing is necessary]\label{thm:mix}
+There is a 12-cell shape with $\ell_\alpha=4$ and $\ell_{\mathrm{AB}}=5$:
+\begin{center}\texttt{.\#..}\quad\texttt{.\#\#\#}\quad\texttt{.\#.\#}\quad\texttt{\#\#\#.}\quad\texttt{\#\#\#.}\end{center}
+(rows from top to bottom).
+\end{theorem}
+\begin{proof}
+A chain of 4 steps: a row of three cells; the middle cell of the row up $\times3$ (a column of three cells); the middle cell of the column right $\times3$; a stretch down $\times2$ from the level of that cell. The last step contains all three kinds: the column is extended downward by a tail of two cells, the two end cells of the bottom row are shifted down as a whole, and the rightmost cell of the middle level is multiplied. The chain was checked step by step (P3 and P5 hold). That (A) and (B) need exactly 5 steps was checked by exhaustive search in the $4\times5$ box up to 5 steps (by Theorem~\ref{thm:dec} the search is exact); two independent ways of listing (A) and (B) steps gave the same sets of results on all intermediate shapes.
+\end{proof}
+
+So mixing kinds within one step is necessary, and the general piece rule (Theorem~\ref{thm:kus}) is the final answer: it is exact, and its simplification without mixing is not. Summary of the search (the number of actions by Theorem~\ref{thm:kus}):
+
+\begin{center}
+\begin{tabular}{lccrr}
+\toprule
+Box & Dimension & Chain length & Shapes & $\ell_{\mathrm{AB}}>\ell_\alpha$\\
+\midrule
+$3\times6$ & 2 & $\le4$ & $17\,160$ & 0\\
+$3\times5$ & 2 & $\le5$ & $4\,375$ & 0\\
+$4\times4$ & 2 & $\le5$ & $9\,184$ & 0\\
+$4\times5$ & 2 & $\le5$ & $83\,135$ & 12\\
+$4\times6$ & 2 & $\le4$ & $244\,734$ & 40\\
+$5\times5$ & 2 & $\le4$ & $273\,842$ & 396\\
+$2\times3\times3$ & 3 & $\le4$ & $53\,914$ & 0\\
+$2\times2\times5$ & 3 & $\le4$ & $144\,290$ & 0\\
+$2\times3\times4$ & 3 & $\le4$ & $996\,575$ & 0\\
+$3\times3\times3$ & 3 & $\le4$ & $2\,116\,565$ & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+In the $4\times5$ box up to 5 steps all 12 exceptional shapes need exactly one more step. The smallest exception has 12 cells (Theorem~\ref{thm:mix}).
+
+\paragraph{Fast search.} Theorem~\ref{thm:kus} also gives a way to compute $\ell_\alpha$: instead of all $2^{|O|}$ zones one goes only through sets of bundles of pieces closed under three rules: pieces glued across the axis at a position greater than $a$ move together; if the image of a piece falls on cells of another piece at positions at least $a$, that piece must move too; a piece whose image leaves the box or hits a cell before $a$ (such cells never move) cannot be taken. On all 818 shapes of the $3\times4$ box up to 4 steps this search agreed with the search over all zones. Speed: the $4\times4$ box up to 4 steps takes half a second instead of 8.5 minutes; the $3\times3\times3$ box up to 4 steps ($2\,116\,565$ shapes) takes 33 seconds.
 
 \section{What is new and what is known}\label{sec:new}
 
@@ -565,7 +594,7 @@ Is computing $\ell$ NP-hard for reliefs (arbitrary chains) and in general?
 Is $\ell$ computable when compressions and $\sigma$ are allowed?
 \end{problem}
 \begin{problem}
-Conjectures~\ref{conj:relief} and~\ref{conj:lines}. A natural family of steps giving the exact $\ell_\alpha$ has been found --- piece steps with a shift (Theorem~\ref{thm:kus}). Does Conjecture~\ref{conj:shift} hold (no mixing of kinds within one step)? Is $\ell_\alpha$ computable in polynomial time?
+Conjectures~\ref{conj:relief} and~\ref{conj:lines}. A natural family of steps giving the exact $\ell_\alpha$ has been found --- piece steps with a shift (Theorem~\ref{thm:kus}). Is $\ell_\alpha$ computable in polynomial time? By how much can $\ell_{\mathrm{AB}}$ exceed $\ell_\alpha$ (by 1 in all cases found)?
 \end{problem}
 \begin{problem}
 For which classes of height sets is $R(H)$ computable in polynomial time? Is there a constant-factor approximation?
@@ -619,7 +648,7 @@ Core statements do not carry over to extensions, except those proved separately 
 \paragraph{A.6. Rigidity P6.} An object does not pass through itself; for core actions this already follows from P3, and is needed only for rotations.
 
 \section{Programs}
-The repository folder \texttt{программы/} (``programs''): searches for the segment rule in 2D (Python) and 3D (C++, \texttt{seg3d/segments3d.cpp}); the general piece rule (\texttt{kuski/}: a check of the tail rule on all admissible stretches, a comparison of the rules, the old and the exact P5); checks of the hole formulas and exact compression loss, computation of $R(H)$; folder \texttt{метод/} (``method''): the computational method of §\ref{sec:compute}; folder \texttt{адская-задача/}: hard test instances.
+The repository folder \texttt{программы/} (``programs''): searches for the segment rule in 2D (Python) and 3D (C++, \texttt{seg3d/segments3d.cpp}); the general piece rule (\texttt{kuski/}: a check of the tail rule on all admissible stretches, the fast piece search \texttt{fastkus.cpp}, finding a chain for a shape \texttt{chain.cpp}, a comparison of the rules, the old and the exact P5); checks of the hole formulas and exact compression loss, computation of $R(H)$; folder \texttt{метод/} (``method''): the computational method of §\ref{sec:compute}; folder \texttt{адская-задача/}: hard test instances.
 
 \begin{thebibliography}{99}
 \bibitem{landauer} R.~Landauer. Irreversibility and heat generation in the computing process. \emph{IBM J. Res. Dev.} \textbf{5}(3), 183--191, 1961.
