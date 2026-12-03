@@ -31,7 +31,7 @@
 \newcommand{\lean}[1]{\texttt{#1}}
 \DeclareMathOperator{\vol}{vol}
 
-\title{\textbf{The Relative Grid}\\[4pt] \large Main text, version 2.4}
+\title{\textbf{The Relative Grid}\\[4pt] \large Main text, version 2.5}
 \author{Muhammad Zafarov\thanks{Author of the system, its definitions and conjectures. Proofs and text prepared with the help of the AI assistant Claude (Anthropic). Text licensed under CC~BY~4.0, programs and Lean files under MIT. Repository: \url{https://github.com/abema2416-ops/Relative-Grid}.}}
 \date{3 December 2026}
 
@@ -71,9 +71,11 @@ Exact loss of compressing a row & L+T & §\ref{sec:loss}\\
 Stretch = affine stretch & L & §\ref{sec:affine}\\
 Limits of finite chains (stretches, compressions, $\sigma$) & T & §\ref{sec:affine}\\
 Gluings and holes in the plane & L+T & §\ref{sec:holes}\\
+Holes in space with partial gluings: a formula; the author's count by pieces; a stretch opens a pinched hole & T, E & §\ref{sec:holes3}\\
 $m(O)\le\lc(O)\le|O|-1$; a box in $k$ actions & L+T & §\ref{sec:count}\\
 $\lc\le\ell\le\lc+2$; bounding box $+\sigma$ in $n+1$ & T & §\ref{sec:count}\\
 Computability of $\ell$ without loss & L+T & §\ref{sec:count}\\
+With deletion $\sigma$: $\lc=m(O)$ or $m(O)+1$; computable & T, E & Theorem~\ref{thm:sigma}\\
 Shapes in 2 stretches are combs; frames and ``plus'' need 3 & L+T & §\ref{sec:comb}\\
 Reliefs: $R(H)$ and normal set basis; the factor problem $R(H)$ is NP-hard (not $\ell$ itself) & L+T+K & §\ref{sec:reliefs}\\
 Bounds and exact cases for $R(H)$ & L & §\ref{sec:reliefs}\\
@@ -272,6 +274,41 @@ If a chain from one cell builds an object with $d\ge1$, it contains $\beta_+$, $
 Stretches do not change $d$; a compression without merging is an isomorphism of gluing graphs preserving fully glued squares, so it does not change $d$ either. One cell has $d=0$.
 \end{proof}
 
+\subsection{Holes in space}\label{sec:holes3}
+
+Let $n=3$. The complex $K(O,S)$ is built in the same way: a cube per cell, the common faces of glued pairs identified together with their edges and vertices. Around a lattice edge there are up to four cubes; $r$ is the number of edges around which four cubes are glued in a ring. Around a lattice point $p$ there are up to eight cubes; $\mu(p)$ is the cycle rank of the gluing graph among them (gluings minus cubes plus components), $B=\sum_p\mu(p)$.
+
+\begin{theorem}\label{thm:holes3}
+(a) $\chi(K(O,S))=|O|-|S|+B-r$. (b) $b_3=0$, so the number of through holes is $b_1=(\text{number of pieces})+b_2-\chi$, where $b_2$ is the number of cavities.
+\end{theorem}
+\begin{proof}
+(a) There are $|O|$ cubes and $6|O|-|S|$ faces. An edge $e$ has as many copies in $K$ as the gluing graph on the $k_e$ cubes around it has components: $k_e-s_e+[\text{the four cubes are glued in a ring}]$. A point $p$ has as many copies as the gluing graph on the $k_p$ cubes around it has components: $k_p-s_p+\mu(p)$. A cube has 8 vertices and 12 edges, a glued face has 4 vertices and 4 edges, so $\sum k_p=8|O|$, $\sum s_p=4|S|$, $\sum k_e=12|O|$, $\sum s_e=4|S|$. Hence $\chi=(8|O|-4|S|+B)-(12|O|-4|S|+r)+(6|O|-|S|)-|O|=|O|-|S|+B-r$. (b) As in Theorem~\ref{thm:holes}: in a nonzero 3-chain, the cube with a nonzero coefficient and the lexicographically largest cell has a face shared only with a cube whose coefficient is $0$. The components of $K$ are the pieces, hence $b_1=b_0+b_2-\chi$.
+\end{proof}
+
+Check: on 3\,000 random objects in boxes up to $4\times3\times3$ with various gluings, formula (a) agreed with a direct homology computation (program \texttt{программы/holes3d/partial.py}).
+
+\paragraph{The author's rule: holes by pieces.} The author of the system proposed to count holes in space as follows. A through hole is a hole. A crack (objects touching but not glued) can also give a hole: if the cells around are glued and the middle part is glued to nothing, this is a full hole, and it stays under compression. If the middle part is glued on at least one side, it is not a hole but a bulge: one action $\alpha$ compresses it together with the rest of the piece. Formally: let $S^*$ be the gluings $S$ together with all face contacts inside one piece. The \emph{through holes by pieces} are $t=b_1(K(O,S^*))$ and the \emph{cavities by pieces} $p=b_2(K(O,S^*))$; by Theorem~\ref{thm:holes3}, $t=(\text{number of pieces})+p-\chi(K(O,S^*))$. A crack inside one piece is closed, a crack between different pieces stays a cut. We call the count of Theorem~\ref{thm:holes} the count \emph{by cuts}: in it every crack is a cut. The two counts differ only where a piece contains a crack (Table~\ref{tab:holes3}).
+
+\begin{table}[h]\centering\small
+\begin{tabular}{p{0.52\textwidth}cc}
+\toprule
+Object & by cuts $b_1,b_2$ & by pieces $t,p$\\
+\midrule
+A $3\times3\times1$ ring, all joints glued & 1, 0 & 1, 0\\
+The ring with a plug in the centre glued to nothing & 1, 0 & 1, 0\\
+The plug glued to the ring on one side & 1, 0 & 0, 0\\
+The plug glued on all sides & 0, 0 & 0, 0\\
+The ring with one unglued joint & 0, 0 & 1, 0\\
+A $3\times3\times3$ cube, centre glued to nothing & 0, 1 & 0, 1\\
+A $3\times3\times3$ cube, one inner crack at the centre & 0, 1 & 0, 0\\
+A $2\times3\times1$ block, middle joint unglued & 1, 0 & 0, 0\\
+\bottomrule
+\end{tabular}
+\caption{Two counts of holes (program \texttt{программы/holes3d/stretch\_check.py}).}\label{tab:holes3}
+\end{table}
+
+\paragraph{How space differs from the plane.} (1) A stretch can open a hole pinched at a point. Six cubes of a $2\times2\times2$ block without two opposite corners, glued in a ring, all touch the centre point of the block, and there is no hole ($b_1=0$ in both counts). Stretching by 3 along the $x$ axis all cubes except $(0,1,1)$ is admissible and pulls the cubes apart from the common point: a through hole appears ($b_1=1$). So part (b) of Theorem~\ref{thm:holes} is false in space. But the pinched hole itself comes from a gluing: by stretches alone this ring is built only with five of its six gluings (exhaustive search), the sixth is added by $\beta_+$. An exhaustive search of stretches alone in the $2\times2\times2$ and $3\times2\times2$ boxes up to four actions (690 and 12\,794 objects) found no object with a hole by cuts. (2) In the count by pieces a hole also appears from stretches alone: a ``C'' of 7 cells is built by three stretches, the fourth brings its end into contact, and the result is a $3\times3$ ring with an unglued joint --- one piece, $t=1$, without loss and without gluings. So ``a lossless hole requires gluing'' is a property of the count by cuts (a theorem in the plane, checked by search in space); in the count by pieces a contact also makes a hole.
+
 \section{The number of actions}\label{sec:count}
 
 Let $m(O)$ be the number of axes along which the cells of $O$ have two distinct coordinate values.
@@ -287,7 +324,20 @@ Let $m(O)$ be the number of axes along which the cells of $O$ have two distinct 
 An $m\times m\times m$ cube from one cell: a stretch by $m$ along each axis, $\lc=3$ for every $m\ge2$ (no fewer by (a)). An L-shape of 5 cells in the plane: a row of 3 cells, then the end cell upward by 3 — 2 actions, $m=2$, bound (a) is tight. A $3\times3$ ring: $\ell_\alpha=3$, but a ring with glued joints needs one more $\beta_+$, $\ell=4$; with $\sigma$ — 3 actions and 1 bit.
 \end{example}
 
-Part (e) is a trade of work for loss: any shape in $n+1$ actions, but with a bit per cut-out cell.
+Part (e) is a trade of work for loss: any shape in $n+1$ actions, but with a bit per cut-out cell. The next theorem sharpens it.
+
+\begin{theorem}[the number of actions with deletion]\label{thm:sigma}
+Let the action set $\mathcal A$ contain $\alpha^\uparrow$ and $\sigma$. Then $\lc^{\mathcal A}(O)=m(O)$ if $\ell_\alpha(O)=m(O)$, and $\lc^{\mathcal A}(O)=m(O)+1$ otherwise. In particular, $\lc^{\mathcal A}$ is computable for every such $\mathcal A$, including the whole core.
+\end{theorem}
+\begin{proof}
+Upper bound: the smallest box $P\supset O$ has a side $\ge2$ along exactly $m(O)$ axes and is built by $m(O)$ stretches (Theorem~\ref{thm:bounds}(c)); then $\sigma_{P\setminus O}$ if $O\ne P$. If $O=P$, then $\ell_\alpha(O)=m(O)$. Lower bound: the number of axes along which the cells have different coordinate values is changed only by an $\alpha$ along that axis, and it grows by at most 1 per action; $\sigma$ and $\beta$ do not increase it. Let a chain of length $m(O)$ build $O$. Then every action adds a new axis, i.e.\ it is an $\alpha$ along an axis where all cells still have one coordinate. A compression along such an axis changes nothing ($t(c)=0$ for all cells of the group). So all actions are stretches, and $\ell_\alpha(O)\le m(O)$; with part (a) of Theorem~\ref{thm:bounds}, equality. Whether $\ell_\alpha(O)=m(O)$ is decided by a finite search (Theorem~\ref{thm:dec}).
+\end{proof}
+
+With gluings: if $\mathcal A$ also contains $\beta_-$, then $m(O)\le\ell^{\mathcal A}(O,S)\le m(O)+[O\ne P]+[S\ne N(O)]$, where $N(O)$ is the set of all pairs of face neighbours in $O$: a box built by stretches is fully glued, $\sigma$ keeps the gluings between the remaining cells, and one $\beta_-$ removes the extra ones. Equality $\ell=m(O)$ is decided in the same way, by searching chains of $m(O)$ stretches. Telling $m(O)+1$ from $m(O)+2$ in general is not yet done: such a chain may contain a compression with any factor, and the intermediate shapes need not lie in one bounding box.
+
+Search in the $4\times4$ box: with $\sigma$ all 57\,856 shapes of the box are built in at most 3 actions, while stretches alone build 2\,609 shapes in 3 actions. For 6\,575 shapes with $\ell_\alpha=4$ or $5$ the path shortens to 3 actions, and 48\,672 shapes (among them all disconnected ones) are not built by stretches alone in 5 actions at all. This is the trade the author speaks of: deletion and compression shorten the path, but every cut-out or merged cell costs a bit (Theorem~\ref{thm:loss}) --- ``a plus in one place, a minus in another''.
+
+\paragraph{Exactly and fast.} The number of actions can always be found exactly: by search (Theorem~\ref{thm:dec}), by pieces (Theorem~\ref{thm:kus}), and with deletion by Theorem~\ref{thm:sigma}. Finding it fast for every shape is, in the author's view, impossible if $\mathrm P\ne\mathrm{NP}$; for practice there is the seven-step method (§\ref{sec:compute}). To turn this view into a theorem one has to prove that computing $\ell$ is NP-hard (Problem~\ref{pr:np}). That is an ordinary reduction of one problem to another; it does not require settling P versus NP itself. So far NP-hardness is proven only for the factor problem $R(H)$ (Theorem~\ref{thm:np}).
 
 \begin{theorem}[computability without loss]\label{thm:dec}
 For $\mathcal A=\{\alpha^\uparrow\}$ and $\mathcal A=\{\alpha^\uparrow,\beta_\pm\}$ the numbers $\lc^{\mathcal A}(O)$ and $\ell^{\mathcal A}(O,S)$ are computable.
@@ -296,7 +346,7 @@ For $\mathcal A=\{\alpha^\uparrow\}$ and $\mathcal A=\{\alpha^\uparrow,\beta_\pm
 (1) The bounding box never shrinks under stretching, so all intermediate shapes lie in the final bounding box (\lean{stretch\_frame}, \lean{schain\_frame}). (2) The number of cells does not decrease (\lean{stretch\_card}). (3) The factor is at most a side of the box (\lean{stretch\_image\_ends}). (4) The result depends only on $G=O\cap Z$, the axis, the direction and $f$. Hence there are finitely many states and transitions, and breadth-first search terminates.
 \end{proof}
 
-Consequence: all searches in bounded boxes in §\ref{sec:seg} are exact. With compressions and $\sigma$ a shape may leave the box, and the question is open (Problem~\ref{pr:dec}).
+Consequence: all searches in bounded boxes in §\ref{sec:seg} are exact. With compressions a shape may leave the box. If $\sigma$ is allowed too, the number of actions on cells is given by Theorem~\ref{thm:sigma}; with compressions and without $\sigma$ the question is open (Problem~\ref{pr:dec}).
 
 \subsection{Exact values for simple shapes}\label{sec:comb}
 
@@ -331,7 +381,26 @@ Check: in the $4\times5$ box all 460 shapes with $\ell_\alpha\le2$ are exactly t
 \begin{conjecture}\label{conj:lines}
 For every shape built by stretches (and gluings/ungluings) in $\ell\ge1$ actions, $c_k(O)\le2^{\ell-1}$ for every axis $k$.
 \end{conjecture}
-Checked exhaustively on all shapes reachable in 3 actions in the $3\times6$ and $4\times5$ boxes and in 4 actions in the $3\times4$ box (about 42 thousand shapes, with and without ungluing). Doubling \emph{per step} is false (e.g.\ the S shape yields three distinct values from one in a single step), so a proof must be global.
+Checked exhaustively on all shapes reachable in 3 actions in the $3\times6$ and $4\times5$ boxes and in 4 actions in the $3\times4$ box (about 42 thousand shapes, with and without ungluing). In version 2.5 the conjecture was checked for $\ell=\ell_\alpha$ on all shapes of the boxes of Table~\ref{tab:conj} --- about 77.6 million shapes, including in space; no violations.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Box, up to $\ell_\alpha$ & shapes & of them reliefs & violations\\
+\midrule
+$4\times4$, 5 & 9\,184 & 336 & 0\\
+$4\times5$, 5 & 83\,135 & 775 & 0\\
+$3\times6$, 4 & 17\,160 & --- & 0\\
+$5\times5$, 4 & 273\,842 & 3\,738 & 0\\
+$3\times3\times3$, 4 & 2\,116\,565 & 90\,530 & 0\\
+$2\times3\times4$, 4 & 996\,575 & --- & 0\\
+$2\times2\times5$, 4 & 144\,290 & --- & 0\\
+$4\times4\times3$, 3 & 1\,330\,791 & 551\,862 & 0\\
+$3\times3\times4$, 4 & 72\,616\,270 & 338\,466 & 0\\
+\bottomrule
+\end{tabular}
+\caption{Check of Conjectures~\ref{conj:lines} and~\ref{conj:relief} (version 2.5, program \texttt{программы/kuski/oldconj.cpp}; a relief is a shape in which every vertical line is empty or holds one column from the base, with a base of at least 2 cells).}\label{tab:conj}
+\end{table} Doubling \emph{per step} is false (e.g.\ the S shape yields three distinct values from one in a single step), so a proof must be global.
 
 \section{Reliefs and hardness of counting}\label{sec:reliefs}
 
@@ -394,7 +463,7 @@ Heights $\{2,3,6\}$: factors $2$ and $3$ give $2$, $3$ and $6=2\cdot3$, so $R=2=
 \end{example}
 
 \begin{conjecture}\label{conj:relief}
-The same bound holds for arbitrary chains of stretches (with parts of columns, where heights add). Checked exhaustively on 1307 reliefs.
+The same bound holds for arbitrary chains of stretches (with parts of columns, where heights add). Checked exhaustively on 1307 reliefs, and in version 2.5 on 985\,707 more reliefs (Table~\ref{tab:conj}); no violations.
 \end{conjecture}
 
 \subsection{Computational method}\label{sec:compute}
@@ -581,7 +650,7 @@ Different approaches count in different ``currencies'': here one step stretches 
 
 \paragraph{Example 5. Where the system is weaker: a diagonal.} A diagonal of $k\ge2$ cells (touching only at corners). It cannot be built by stretches alone: stretches preserve side-connectedness (preservation of pieces, §\ref{sec:props}). With deletion it takes 3 actions ($k\times k$ square and $\sigma$), but loses $k^2-k$ bits. In CSG a diagonal is a union of $k$ unit cubes with no loss at all.
 
-\paragraph{Example 6. Where the system is weaker: computing and rotations.} The factor problem $R(H)$ is NP-hard (Theorem~\ref{thm:np}); NP-hardness of $\ell$ itself is not proven, but there is no fast general method for $\ell$ either, only the method of §\ref{sec:compute}, which on some instances leaves a gap (e.g.\ $12\le R\le14$). Computability of $\ell$ with compressions and $\sigma$ is not proven (Problem~\ref{pr:dec}). The core has no rotations (they are in extension A.4); circles and slanted shapes are obtained only approximately, through limits (Theorem~\ref{thm:limit}).
+\paragraph{Example 6. Where the system is weaker: computing and rotations.} The factor problem $R(H)$ is NP-hard (Theorem~\ref{thm:np}); NP-hardness of $\ell$ itself is not proven, but there is no fast general method for $\ell$ either, only the method of §\ref{sec:compute}, which on some instances leaves a gap (e.g.\ $12\le R\le14$). With deletion $\sigma$ the number of actions on cells is computable (Theorem~\ref{thm:sigma}); with compressions and without $\sigma$ computability is not proven (Problem~\ref{pr:dec}). The core has no rotations (they are in extension A.4); circles and slanted shapes are obtained only approximately, through limits (Theorem~\ref{thm:limit}).
 
 \paragraph{Summary.} The system does not replace CSG, morphology or affine geometry. Its contribution is a different question: how many steps and how many bits it costs to build a cell shape with the given actions. On repetitive, ``multiplicative'' shapes (boxes, ladders of powers) it is very economical; on sparse and slanted shapes it is expensive or needs loss.
 
@@ -591,7 +660,7 @@ Different approaches count in different ``currencies'': here one step stretches 
 Is computing $\ell$ NP-hard for reliefs (arbitrary chains) and in general?
 \end{problem}
 \begin{problem}\label{pr:dec}
-Is $\ell$ computable when compressions and $\sigma$ are allowed?
+Is $\ell$ computable when compressions are allowed without $\sigma$? With all actions: is the exact $\ell(O,S)$ computable (known: $m(O)\le\ell\le m(O)+2$, Theorem~\ref{thm:sigma})?
 \end{problem}
 \begin{problem}
 Conjectures~\ref{conj:relief} and~\ref{conj:lines}. A natural family of steps giving the exact $\ell_\alpha$ has been found --- piece steps with a shift (Theorem~\ref{thm:kus}). Is $\ell_\alpha$ computable in polynomial time? By how much can $\ell_{\mathrm{AB}}$ exceed $\ell_\alpha$ (by 1 in all cases found)?
@@ -606,7 +675,7 @@ Limits of infinite chains and of chains whose group limits are not Jordan measur
 Do exactly $d$ gluings suffice in Theorem~\ref{thm:holes}(d) also when $q>0$?
 \end{problem}
 \begin{problem}
-An analogue of Theorem~\ref{thm:holes} in dimension 3 with partial gluings and for thin objects.
+Space (§\ref{sec:holes3}): prove that stretches alone give no holes by cuts (checked by search); find an analogue of Theorem~\ref{thm:holes}(d) --- how many gluings a given number of holes needs; thin objects.
 \end{problem}
 
 \section{Formal verification}
@@ -648,7 +717,7 @@ Core statements do not carry over to extensions, except those proved separately 
 \paragraph{A.6. Rigidity P6.} An object does not pass through itself; for core actions this already follows from P3, and is needed only for rotations.
 
 \section{Programs}
-The repository folder \texttt{программы/} (``programs''): searches for the segment rule in 2D (Python) and 3D (C++, \texttt{seg3d/segments3d.cpp}); the general piece rule (\texttt{kuski/}: a check of the tail rule on all admissible stretches, the fast piece search \texttt{fastkus.cpp}, finding a chain for a shape \texttt{chain.cpp}, a comparison of the rules, the old and the exact P5); checks of the hole formulas and exact compression loss, computation of $R(H)$; folder \texttt{метод/} (``method''): the computational method of §\ref{sec:compute}; folder \texttt{адская-задача/}: hard test instances.
+The repository folder \texttt{программы/} (``programs''): searches for the segment rule in 2D (Python) and 3D (C++, \texttt{seg3d/segments3d.cpp}); the general piece rule (\texttt{kuski/}: a check of the tail rule on all admissible stretches, the fast piece search \texttt{fastkus.cpp}, finding a chain for a shape \texttt{chain.cpp}, a comparison of the rules, the old and the exact P5, a check of the old conjectures \texttt{oldconj.cpp}); holes in space with partial gluings (\texttt{holes3d/}); checks of the hole formulas and exact compression loss, computation of $R(H)$; folder \texttt{метод/} (``method''): the computational method of §\ref{sec:compute}; folder \texttt{адская-задача/}: hard test instances.
 
 \begin{thebibliography}{99}
 \bibitem{landauer} R.~Landauer. Irreversibility and heat generation in the computing process. \emph{IBM J. Res. Dev.} \textbf{5}(3), 183--191, 1961.

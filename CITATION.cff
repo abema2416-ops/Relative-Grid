@@ -6,6 +6,6 @@ authors:
     given-names: Muhammad
 license: CC-BY-4.0
 repository-code: "https://github.com/abema2416-ops/Relative-Grid"
-version: "2.4"
+version: "2.5"
 date-released: "2026-11-28"
 keywords: [digital geometry, information loss, Lean 4, NP-hardness]
