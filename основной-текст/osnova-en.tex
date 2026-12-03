@@ -17,6 +17,7 @@
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
 \newtheorem{conjecture}{Conjecture}
@@ -30,9 +31,9 @@
 \newcommand{\lean}[1]{\texttt{#1}}
 \DeclareMathOperator{\vol}{vol}
 
-\title{\textbf{The Relative Grid}\\[4pt] \large Main text, version 2.2}
+\title{\textbf{The Relative Grid}\\[4pt] \large Main text, version 2.3}
 \author{Muhammad Zafarov\thanks{Author of the system, its definitions and conjectures. Proofs and text prepared with the help of the AI assistant Claude (Anthropic). Text licensed under CC~BY~4.0, programs and Lean files under MIT. Repository: \url{https://github.com/abema2416-ops/Relative-Grid}.}}
-\date{28 November 2026}
+\date{3 December 2026}
 
 \begin{document}
 \sloppy
@@ -50,7 +51,7 @@ This is the canonical text of the ``Relative Grid'' system. It contains only the
 
 \paragraph{The question.} A shape cut by a grid is a set of cells. We fix a small set of actions on such sets and ask: how many actions are needed to build a given shape from one cell, and how much information is lost on the way.
 
-\paragraph{What is specific to the system.} The action $\alpha$ itself is a special affine stretch (Theorem~\ref{thm:affine}); counting holes relies on cellular homology; stretching and compression resemble dilation and erosion in mathematical morphology. Specific to the system are: (1) how an action is specified — a zone and a fixed side, in cells; (2) bit-level loss for actions on shapes and the asymmetry ``removing is costly, restoring is free''; (3) gluings separated from touching, and their link to the number of holes; (4) the number of actions $\ell$, NP-hardness of the factor problem $R(H)$ for reliefs, its computability without loss, the rank bound and the segment rule. Related work is compared in §\ref{sec:related}.
+\paragraph{What is specific to the system.} The action $\alpha$ itself is a special affine stretch (Theorem~\ref{thm:affine}); counting holes relies on cellular homology; stretching and compression resemble dilation and erosion in mathematical morphology. Specific to the system are: (1) how an action is specified — a zone and a fixed side, in cells; (2) bit-level loss for actions on shapes and the asymmetry ``removing is costly, restoring is free''; (3) gluings separated from touching, and their link to the number of holes; (4) the number of actions $\ell$, NP-hardness of the factor problem $R(H)$ for reliefs, its computability without loss, the rank bound, the segment rule and its general form --- the piece rule with a shift. Related work is compared in §\ref{sec:related}.
 
 \paragraph{How results are marked.} Table~\ref{tab:status} shows how each result is supported: \textbf{L} — machine-checked in Lean~4 (standard axioms only, no gaps); \textbf{L+T} — main part in Lean, the rest by a rigorous text proof; \textbf{T} — rigorous text proof; \textbf{K} — relies on a published theorem; \textbf{E} — exhaustive computer check only (not a proof).
 
@@ -81,6 +82,9 @@ Where savings hide (tree method) & L+T & §\ref{sec:reliefs}\\
 Computational method: 30/30 hard instances, instances with 150--257 heights & E & §\ref{sec:compute}\\
 Segment rule: $\lseg\ge\ell_\alpha$; equality when $\ell_\alpha\le3$ & T & §\ref{sec:seg}\\
 Segment rule for $\ell_\alpha\ge4$ is false (an 11-cell counterexample) & E + T & §\ref{sec:seg}, Theorem~\ref{conj:seg}\\
+Tail rule: in each piece the group of a stretch is empty or the tail from $\max(u,a)$ & T + E & Lemma~\ref{lem:tail}\\
+General piece rule with a shift: $\ell_{\mathrm{kus}}=\ell_\alpha$ for any number of steps, in any dimension & T + E & Theorem~\ref{thm:kus}\\
+Shift rule: the same steps without mixing ``extend'' with the others (conjecture) & E & Conjecture~\ref{conj:shift}\\
 Lower bound for reliefs & T (model) / E & §\ref{sec:reliefs}, Conjecture~\ref{conj:relief}\\
 \bottomrule
 \end{longtable}
@@ -104,8 +108,8 @@ Parameters: a finite zone $Z\subset\Z^n$, an axis $i$, a direction $s\in\{\pm1\}
 \alpha^{\downarrow}(O)&=(O\setminus G)\cup\{c[i\mapsto s(a+\lfloor t(c)/f\rfloor)]: c\in G\}.
 \end{align*}
 \textbf{P3.} The action is admissible only if the new cells do not meet $O\setminus G$; otherwise it is rejected (the core has no parameter allowing overlaps).
-\textbf{Gluings.} Under a stretch the $f$ image cells of one cell are glued consecutively, and a gluing $\{c,c'\}$ becomes gluings of all side-adjacent pairs of their images. Under a compression a gluing becomes the gluing of the images; if the cells merge, it disappears.
-\textbf{P5.} An action after which glued cells would stop being side neighbours is inadmissible.
+\textbf{Gluings.} Under a stretch the $f$ image cells of one cell are glued consecutively, and a gluing $\{c,c'\}$ becomes gluings of those pairs of their images that touch along a side lying on the image of the old common side $Q(c)\cap Q(c')$ under the affine stretch $T$ (Theorem~\ref{thm:affine}). Under a compression a gluing becomes the gluing of the images; if the cells merge, it disappears.
+\textbf{P5.} An action after which some gluing passes to no pair of images is inadmissible. For a gluing across the stretch axis this is the same as ``the images stay neighbours''. For a gluing along the axis it also forbids \emph{jumping over}: a group cell cannot move past its unmoved glued neighbour and touch it from the other side. (Version 2.2 stated this more briefly --- ``glued cells stay neighbours'' --- which formally did not forbid jumping over; the exact wording was in the file ``core and audit''. The values of $\ell_\alpha$ in all checked boxes do not change, see §\ref{sec:kus}.)
 \end{definition}
 
 \begin{definition}[$\sigma$, $\beta_\pm$]
@@ -429,18 +433,9 @@ There is a shape $O$ of 11 cells with $\ell_\alpha(O)=4$ and $\lseg(O)=5$:
 \begin{proof}
 The chain was checked step by step (P3 and P5 hold). That three steps do not suffice and that segment steps need exactly 5 was checked by exhaustive search in the $4\times4$ box (by Theorem~\ref{thm:dec} the search is exact: all intermediate shapes lie in the final frame) with two independent programs. The glued-piece variant gives the same answer: 5.
 \end{proof}
-This is exactly case (3) below — shifting a whole piece, which could be ``re-planned'' for three steps but no longer for four. Summary: the segment rule is \emph{exact} for $\ell_\alpha\le3$ (Theorem~\ref{thm:seg}) and \emph{false} in general. Exhaustive search: in the $3\times5$ box up to 5 steps all 4\,375 shapes agree; in the $4\times4$ box up to 4 steps 8 of 7\,176 shapes disagree; in $4\times5$ up to 4 steps, 56 of 45\,232.
+This is exactly the shift of a whole piece: for three steps it could be ``re-planned'' into segment steps, but no longer for four. Summary: the segment rule is \emph{exact} for $\ell_\alpha\le3$ (Theorem~\ref{thm:seg}) and \emph{false} in general. Exhaustive search (version 2.2): in the $3\times5$ box up to 5 steps all 4\,375 shapes agree; in the $4\times4$ box up to 4 steps 8 of 7\,176 shapes disagree; in $4\times5$ up to 4 steps, 56 of 45\,232. The general form of the rule, exact always, is in §\ref{sec:kus}.
 
 \paragraph{The glued-piece variant.} Call a \emph{piece} a maximal run of cells along an axis in which neighbours are pairwise glued (a crack separates pieces). Replacing segments by pieces in the ``multiply'' and ``extend'' steps gives a rule of the same kind. Both variants were checked exhaustively on all shapes in the boxes $3\times4$ (up to 4 steps), $3\times6$ and $4\times5$ (up to 3 steps): 18\,482 shapes in total, and both variants agreed with $\ell_\alpha$ on every one.
-
-\begin{lemma}[tail rule]\label{lem:tail}
-Let a stretch along an axis with anchor $a$ (in the increasing direction) touch a piece $[u,v]$. Then the group occupies a tail $[p,v]$ of it, with $p=a$ (if $u\le a\le v$) or $p=u$.
-\end{lemma}
-\begin{proof}
-If a group cell $q$ has a neighbour $q+1$ in the piece outside the group, the image of $q$ either covers $q+1$ (violating P3) or leaves it (breaking a gluing, violating P5). If the first group cell of the piece is $p>u$ and $p\ne a$, its image starts beyond $p$, and the gluing with $p-1$ breaks.
-\end{proof}
-
-So on each piece a stretch does one of three things: (1) $p=a=u$ — the piece is multiplied from its start: exactly a ``multiply'' step (piece lengths may differ); (2) $u<a$ — the tail from the anchor is multiplied, and the piece grows by $(f-1)(v-a+1)$ — different pieces may grow by different amounts; (3) $p=u>a$ — the whole piece is shifted and stretched. For three steps, cases (2) and (3) can be ``re-planned'' into piece steps without lengthening the chain (the proof of (c)); for four steps case (3) no longer can — this gives the counterexample above.
 
 Verification — exhaustive search over all chains of stretches with arbitrary zones (under P3 and P5); by Theorem~\ref{thm:dec} the numbers are exact:
 
@@ -465,6 +460,58 @@ Total & & & $4\,835\,965$\\
 
 P5 matters: without it $9870$ shapes are reachable in the $3\times6$ box versus $8632$ (counting the single cell), and the rule does not describe them. For reliefs a simpler variant — steps over faces (multiply or extend lines ending at one face) — matched the minimum on all 859 reliefs tested; for arbitrary shapes it holds in only 5237 of 8631 cases. A further random test (about 3100 chains in wider boxes, many aimed at the rule's weak point) found no counterexample.
 
+\subsection{The general form: piece steps with a shift}\label{sec:kus}
+
+The counterexample breaks the segment rule in one place only: the stretch touches a piece that lies entirely beyond the anchored side, and this piece \emph{moves as a whole}. The author's idea is to allow such a shift as a third kind of step. Below we show that with it the rule becomes exact for any number of steps and in any dimension.
+
+\paragraph{Positions.} Fix an axis $i$ and a direction $s$; the \emph{position} of a cell $c$ is $sc_i$. A piece along axis $i$ (a maximal run of consecutive cells on one line in which neighbours are pairwise glued) occupies positions $u,\dots,v$.
+
+\begin{definition}[piece step]\label{def:kus}
+A piece step is given by an axis $i$, a direction $s$, a factor $f\ge2$, a level $a$ and a nonempty set $K$ of pieces along axis $i$ with $v\ge a$; at least one piece of $K$ must have $u\le a$. Each piece of $K$ gives its \emph{tail}, the cells with positions from $\max(u,a)$ to $v$. All tails are stretched by one action with anchored side $a$: a cell at position $p$ goes to the cells at positions $a+f(p-a),\dots,a+f(p-a)+f-1$. For a single piece this is one of three things:
+\begin{enumerate}
+\item \emph{multiply} ($u=a$): a piece of length $m$ becomes of length $fm$;
+\item \emph{extend} ($u<a\le v$): the tail from $a$ is multiplied, the piece grows by $(f-1)(v-a+1)$;
+\item \emph{shift} ($u>a$): the whole piece moves to start at $a+f(u-a)$ and is stretched $f$ times.
+\end{enumerate}
+Within one step different pieces may do different things, but the level $a$ and the factor $f$ are common. The step is admissible if P3 and P5 hold. $\ell_{\mathrm{kus}}(O)$ is the least number of piece steps from one cell to $O$.
+\end{definition}
+
+The steps of the segment rule are special cases: ``multiply'' takes only pieces with $u=a$, ``extend'' only the end cells of pieces with a common end $v=a$. They have neither the shift nor a mix of kinds.
+
+\begin{lemma}[tail rule]\label{lem:tail}
+Let a stretch along axis $i$ in direction $s$ with factor $f$ and anchored side $a$ be admissible, let $G$ be its group, and let a piece along axis $i$ occupy positions $u,\dots,v$. If $G$ meets the piece, then $G$ contains exactly its cells with positions from $\max(u,a)$ to $v$.
+\end{lemma}
+\begin{proof}
+Let $T$ be the affine stretch $p\mapsto a+f(p-a)$ along axis $i$ (Theorem~\ref{thm:affine}). By P5 a glue between neighbours along the axis survives only through the image of their common face: the images must touch by a face lying on the $T$-image of the old face.
+
+\emph{The tail is closed forward.} Let a cell $q\in G$ of the piece be at position $p$, its neighbour $q'$ in the piece at position $p+1$, and $q'\notin G$. The common face is at level $p+1$; $T$ moves it to level $P=a+f(p+1-a)$. The cell $q'$ stays and occupies $[p+1,p+2]$, so an image of $q$ can touch it only by a face at level $p+1$ or $p+2$. But $P=(p+1)+(f-1)(p+1-a)\ge p+2$, with equality only for $f=2$ and $p=a$; in that case the images of $q$ occupy positions $p$ and $p+1$, i.e.\ they cover $q'$ (violating P3). Hence $q'\in G$, and $G$ in the piece is a tail: positions from some $w$ to $v$.
+
+\emph{The start of the tail.} If $w>u$, the cell at position $w-1$ belongs to the piece, is glued to the cell at $w$, and is not in $G$. Their common face is at level $w$, its $T$-image at level $a+f(w-a)$, and the images of the cell at $w$ start at position $a+f(w-a)$. A touch by a face at level $w$ is possible only if $a+f(w-a)=w$, i.e.\ $(f-1)(w-a)=0$ and $w=a$. So $w=u$ or $w=a$. By the definition of the anchored side, $w\ge a$. If $u\le a$, then $w=u$ is possible only when $u=a$, and in both cases $w=a=\max(u,a)$. If $u>a$, then $w\ge u>a$, so $w\ne a$ and $w=u=\max(u,a)$.
+\end{proof}
+
+\begin{theorem}[general piece rule]\label{thm:kus}
+Admissible stretches and admissible piece steps are the same thing. Hence $\ell_{\mathrm{kus}}(O)=\ell_\alpha(O)$ for every object $O$ in every dimension, for any number of steps.
+\end{theorem}
+\begin{proof}
+A piece step is a stretch whose zone is the union of the tails: the set contains a piece with $u\le a\le v$, whose tail starts at position $a$, and all other tails start no earlier, so the anchored side of this stretch equals $a$ and the result is the same. The admissibility conditions (P3, P5) are shared.
+
+Conversely, let a stretch with group $G$ and anchored side $a$ be admissible, and let $K$ be the pieces along axis $i$ that $G$ meets. By Lemma~\ref{lem:tail}, in each of them $G$ is the tail from $\max(u,a)$. Every piece of $K$ has a group cell at a position at least $a$, so $v\ge a$. Position $a$ is attained by a group cell, and its piece has $u\le a$. So this is a piece step with the set $K$, level $a$ and the same factor. Since the sets of steps coincide, so do the shortest chain lengths.
+\end{proof}
+
+\begin{corollary}[how much to search]
+A stretch step is given by an axis, a direction, a factor, a level $a$ (one of the cell positions) and a set of pieces with $v\ge a$. If two pieces are glued across the axis at a position greater than $a$, they enter the set only together (otherwise the glue breaks). So instead of $2^{|O|}$ zones it suffices to go through the sets of such bundles of pieces. This is a strong reduction for search, but the number of sets can still grow exponentially, so the theorem does not give a polynomial algorithm.
+\end{corollary}
+
+\paragraph{Exhaustive check.} The tail rule was checked directly: for every shape reachable by stretches in a box, all zones, axes, directions and factors were tried, and for every admissible stretch it was checked that in every piece its group is empty or the tail from $\max(u,a)$. Boxes $3\times4$, $3\times3$ and $2\times2\times3$ (chains up to 4 steps), $4\times4$, $3\times5$, $4\times5$, $2\times3\times3$ and $3\times3\times3$ (up to 3 steps): $30\,078\,096$ admissible stretches in total, no violations. Under the old wording of P5, where a cell could ``jump over'' a glued neighbour, the $3\times4$ box has 672 admissible stretches violating the tail rule; this is why P5 is now stated exactly. The values of $\ell_\alpha$ themselves do not change: in the boxes $3\times4$ and $2\times2\times3$ up to 4 steps all 818 and 1\,670 shapes (counting the single cell) get the same values under both wordings.
+
+In the $4\times4$ box up to 4 steps (7\,176 shapes) piece steps give $\ell_\alpha$ for every shape, while the old ``multiply'' and ``extend'' steps fail to build 8 of them in 4 steps (among them the counterexample of Theorem~\ref{conj:seg}).
+
+\paragraph{Is mixing needed?} In a general step all three kinds may occur in one action. On the checked shapes two kinds of steps suffice, without mixing ``extend'' with the others: (A) stretch \emph{whole} pieces from level $a$ --- the first piece starts at $a$ and is multiplied, the others lie further and are shifted; (B) extend the end cells of pieces with a common end. In the $4\times4$ box up to 4 steps these steps gave $\ell_\alpha$ on all 7\,176 shapes.
+
+\begin{conjecture}[shift rule]\label{conj:shift}
+For every object the least number of steps of kinds (A) and (B) equals $\ell_\alpha$.
+\end{conjecture}
+
 \section{What is new and what is known}\label{sec:new}
 
 This section separates honestly which results apply known facts and which are obtained in this work. ``New'' means: not found in the literature we reviewed (§\ref{sec:related}); no exhaustive literature survey was made.
@@ -487,7 +534,7 @@ Link between the number of actions for reliefs and $R(H)$ ($\ell\le\ell(B)+R(H)$
 The rank of a product is at most its inner dimension; this bound is long used for rectangle decompositions of matrices. &
 Its application to $R(H)$ (Theorem~\ref{thm:rank}) and the tree method: savings are possible only inside a group of heights whose rows are linearly dependent (Theorem~\ref{thm:tree}).\\
 Dilation and erosion (morphology \cite{serra}). &
-The number of actions $\ell$: bounds, a box in $k$ actions, computability without loss (Theorems~\ref{thm:bounds}, \ref{thm:dec}); the segment rule (Theorem~\ref{thm:seg}).\\
+The number of actions $\ell$: bounds, a box in $k$ actions, computability without loss (Theorems~\ref{thm:bounds}, \ref{thm:dec}); the segment rule (Theorem~\ref{thm:seg}) and its general form with a shift (Theorem~\ref{thm:kus}).\\
 \bottomrule
 \end{longtable}
 
@@ -518,7 +565,7 @@ Is computing $\ell$ NP-hard for reliefs (arbitrary chains) and in general?
 Is $\ell$ computable when compressions and $\sigma$ are allowed?
 \end{problem}
 \begin{problem}
-Conjectures~\ref{conj:relief} and~\ref{conj:lines}. Which natural family of steps (wider than segment steps, narrower than all stretches) gives the exact $\ell_\alpha$?
+Conjectures~\ref{conj:relief} and~\ref{conj:lines}. A natural family of steps giving the exact $\ell_\alpha$ has been found --- piece steps with a shift (Theorem~\ref{thm:kus}). Does Conjecture~\ref{conj:shift} hold (no mixing of kinds within one step)? Is $\ell_\alpha$ computable in polynomial time?
 \end{problem}
 \begin{problem}
 For which classes of height sets is $R(H)$ computable in polynomial time? Is there a constant-factor approximation?
@@ -541,7 +588,7 @@ Two parts, 57 theorems in total, only the axioms \texttt{propext}, \texttt{Class
 
 (2) \texttt{lean-mathlib/Setka2/*.lean} (the same Lean version and Mathlib of the same version): 9 theorems — the rank bound, the counting part of the tree method, and the preimage count in the exact loss formula. Build: \texttt{lake exe cache get}, then \texttt{lake build}.
 
-Theorem names are given next to the statements. Not formalized: limits (need measure theory), the topological formulation of holes, the published NP-completeness, the segment rule for $\ell_\alpha\le3$, the lower bound in the column model. Text proofs are given for these.
+Theorem names are given next to the statements. Not formalized: limits (need measure theory), the topological formulation of holes, the published NP-completeness, the segment rule for $\ell_\alpha\le3$, the tail rule and the general piece rule (Lemma~\ref{lem:tail}, Theorem~\ref{thm:kus}), the lower bound in the column model. Text proofs are given for these.
 
 \section{Related work}\label{sec:related}
 
@@ -572,7 +619,7 @@ Core statements do not carry over to extensions, except those proved separately 
 \paragraph{A.6. Rigidity P6.} An object does not pass through itself; for core actions this already follows from P3, and is needed only for rotations.
 
 \section{Programs}
-The repository folder \texttt{программы/} (``programs''): searches for the segment rule in 2D (Python) and 3D (C++, \texttt{seg3d/segments3d.cpp}), checks of the hole formulas and exact compression loss, computation of $R(H)$; folder \texttt{метод/} (``method''): the computational method of §\ref{sec:compute}; folder \texttt{адская-задача/}: hard test instances.
+The repository folder \texttt{программы/} (``programs''): searches for the segment rule in 2D (Python) and 3D (C++, \texttt{seg3d/segments3d.cpp}); the general piece rule (\texttt{kuski/}: a check of the tail rule on all admissible stretches, a comparison of the rules, the old and the exact P5); checks of the hole formulas and exact compression loss, computation of $R(H)$; folder \texttt{метод/} (``method''): the computational method of §\ref{sec:compute}; folder \texttt{адская-задача/}: hard test instances.
 
 \begin{thebibliography}{99}
 \bibitem{landauer} R.~Landauer. Irreversibility and heat generation in the computing process. \emph{IBM J. Res. Dev.} \textbf{5}(3), 183--191, 1961.
