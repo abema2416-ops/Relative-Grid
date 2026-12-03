@@ -1,12 +1,88 @@
-⚠ [11/17] Replayed Setka.Heights
+⚠ [11/25] Replayed Setka.Heights
 
 Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
 
 Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
 
 Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
 
 Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
 
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
 
-Build completed successfully (17 jobs).
+⚠ [15/25] Replayed Setka.Core
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+⚠ [17/25] Replayed Setka.Comb
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+
+✔ [21/25] Built Setka.Tail (833ms)
+Build completed successfully (25 jobs).
+
+'rot_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'rot4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'rot_l1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.stretch_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.shrink_merge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.T_cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.T_onto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.block_eq_cells' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.shrink_slab' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.card_le_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.ladder_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.coprime_R_eq_D' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.self_builds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.step2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.step3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.loss_ge_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.vertex_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.three_seams_connect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.euler' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.stretch_keeps_d' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.glue_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.glue_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.d_le_glues' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.loss_ge_bits_anchor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.step_spreads' depends on axioms: [propext]
+'Setka.Core.chain_spreads' depends on axioms: [propext]
+'Setka.Core.axes_le_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.sigma_preimage' does not depend on any axioms
+'Setka.Core.shrink_same_of_blocks' does not depend on any axioms
+'Setka.Core.anchor_of_subset' does not depend on any axioms
+'Setka.Core.shrinkCell_eq_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.grow_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.stretch_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.sqfree_dvd' depends on axioms: [propext]
+'Setka.Core.sqfree_parts_disjoint' depends on axioms: [propext]
+'Setka.Core.stretch_lossless' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.schain_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.stretch_image_ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.anchor_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.stretch_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.sigma_shift' depends on axioms: [propext]
+'Setka.Core.shrink_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.first_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.same_axis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.other_axis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.two_stretches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.BReach.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Core.beta_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Tail.forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Tail.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Tail.tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Setka.Tail.piece_step' depends on axioms: [propext, Classical.choice, Quot.sound]

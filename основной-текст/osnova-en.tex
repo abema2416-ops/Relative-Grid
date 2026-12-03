@@ -82,8 +82,8 @@ Where savings hide (tree method) & L+T & §\ref{sec:reliefs}\\
 Computational method: 30/30 hard instances, instances with 150--257 heights & E & §\ref{sec:compute}\\
 Segment rule: $\lseg\ge\ell_\alpha$; equality when $\ell_\alpha\le3$ & T & §\ref{sec:seg}\\
 Segment rule for $\ell_\alpha\ge4$ is false (an 11-cell counterexample) & E + T & §\ref{sec:seg}, Theorem~\ref{conj:seg}\\
-Tail rule: in each piece the group of a stretch is empty or the tail from $\max(u,a)$ & T + E & Lemma~\ref{lem:tail}\\
-General piece rule with a shift: $\ell_{\mathrm{kus}}=\ell_\alpha$ for any number of steps, in any dimension & T + E & Theorem~\ref{thm:kus}\\
+Tail rule: in each piece the group of a stretch is empty or the tail from $\max(u,a)$ & L+T, E & Lemma~\ref{lem:tail}\\
+General piece rule with a shift: $\ell_{\mathrm{kus}}=\ell_\alpha$ for any number of steps, in any dimension & L+T, E & Theorem~\ref{thm:kus}\\
 Shift rule: the same steps without mixing ``extend'' with the others (conjecture) & E & Conjecture~\ref{conj:shift}\\
 Lower bound for reliefs & T (model) / E & §\ref{sec:reliefs}, Conjecture~\ref{conj:relief}\\
 \bottomrule
@@ -486,7 +486,7 @@ Let $T$ be the affine stretch $p\mapsto a+f(p-a)$ along axis $i$ (Theorem~\ref{t
 
 \emph{The tail is closed forward.} Let a cell $q\in G$ of the piece be at position $p$, its neighbour $q'$ in the piece at position $p+1$, and $q'\notin G$. The common face is at level $p+1$; $T$ moves it to level $P=a+f(p+1-a)$. The cell $q'$ stays and occupies $[p+1,p+2]$, so an image of $q$ can touch it only by a face at level $p+1$ or $p+2$. But $P=(p+1)+(f-1)(p+1-a)\ge p+2$, with equality only for $f=2$ and $p=a$; in that case the images of $q$ occupy positions $p$ and $p+1$, i.e.\ they cover $q'$ (violating P3). Hence $q'\in G$, and $G$ in the piece is a tail: positions from some $w$ to $v$.
 
-\emph{The start of the tail.} If $w>u$, the cell at position $w-1$ belongs to the piece, is glued to the cell at $w$, and is not in $G$. Their common face is at level $w$, its $T$-image at level $a+f(w-a)$, and the images of the cell at $w$ start at position $a+f(w-a)$. A touch by a face at level $w$ is possible only if $a+f(w-a)=w$, i.e.\ $(f-1)(w-a)=0$ and $w=a$. So $w=u$ or $w=a$. By the definition of the anchored side, $w\ge a$. If $u\le a$, then $w=u$ is possible only when $u=a$, and in both cases $w=a=\max(u,a)$. If $u>a$, then $w\ge u>a$, so $w\ne a$ and $w=u=\max(u,a)$.
+\emph{The start of the tail.} If $w>u$, the cell at position $w-1$ belongs to the piece, is glued to the cell at $w$, and is not in $G$. Their common face is at level $w$, its $T$-image at level $a+f(w-a)$, and the images of the cell at $w$ start at position $a+f(w-a)$. A touch by a face at level $w$ is possible only if $a+f(w-a)=w$, i.e.\ $(f-1)(w-a)=0$ and $w=a$. So $w=u$ or $w=a$. By the definition of the anchored side, $w\ge a$. If $u\le a$, then $w=u$ is possible only when $u=a$, and in both cases $w=a=\max(u,a)$. If $u>a$, then $w\ge u>a$, so $w\ne a$ and $w=u=\max(u,a)$. Machine-checked (on one line, P5 through the image of the side): \lean{Tail.forward}, \lean{Tail.start}, \lean{Tail.tail}, \lean{Tail.piece\_step}; the reduction of an object to lines along the axis is in the text.
 \end{proof}
 
 \begin{theorem}[general piece rule]\label{thm:kus}
@@ -582,13 +582,13 @@ An analogue of Theorem~\ref{thm:holes} in dimension 3 with partial gluings and f
 
 \section{Formal verification}
 
-Two parts, 57 theorems in total, only the axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}, no \texttt{sorry}.
+Two parts, 61 theorems in total, only the axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}, no \texttt{sorry}.
 
-(1) \texttt{lean/Setka/*.lean} (Lean~4, version 4.37.0-rc1, no external libraries): 48 theorems. \texttt{Core.lean} is a machine record of the core: points of $\Z^n$, objects, $\alpha^\uparrow$, $\alpha^\downarrow$, $\sigma$, $\beta$, P3, chains, translation. Build: \texttt{lake build}; axioms: \texttt{lake env lean Check.lean}.
+(1) \texttt{lean/Setka/*.lean} (Lean~4, version 4.37.0-rc1, no external libraries): 52 theorems. \texttt{Core.lean} is a machine record of the core: points of $\Z^n$, objects, $\alpha^\uparrow$, $\alpha^\downarrow$, $\sigma$, $\beta$, P3, chains, translation. Build: \texttt{lake build}; axioms: \texttt{lake env lean Check.lean}.
 
 (2) \texttt{lean-mathlib/Setka2/*.lean} (the same Lean version and Mathlib of the same version): 9 theorems — the rank bound, the counting part of the tree method, and the preimage count in the exact loss formula. Build: \texttt{lake exe cache get}, then \texttt{lake build}.
 
-Theorem names are given next to the statements. Not formalized: limits (need measure theory), the topological formulation of holes, the published NP-completeness, the segment rule for $\ell_\alpha\le3$, the tail rule and the general piece rule (Lemma~\ref{lem:tail}, Theorem~\ref{thm:kus}), the lower bound in the column model. Text proofs are given for these.
+Theorem names are given next to the statements. Not formalized: limits (need measure theory), the topological formulation of holes, the published NP-completeness, the segment rule for $\ell_\alpha\le3$, the reduction of the general piece rule to lines (the tail lemma on a line itself is formalized: file \texttt{Tail.lean}), the lower bound in the column model. Text proofs are given for these.
 
 \section{Related work}\label{sec:related}
 

@@ -7,3 +7,4 @@ import Setka.Glue
 import Setka.Core
 import Setka.Comb
 import Setka.Beta
+import Setka.Tail

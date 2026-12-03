@@ -1,6 +1,6 @@
 # Relative Grid
 
-**English summary.** A system of actions on shapes made of lattice cells: stretch or compress part of a shape along one axis by an integer factor (α), delete cells (σ), glue or unglue touching cells (β). Each action has an information loss in bits; each shape has a number of actions needed to build it from one cell. Proven: every vanished cell costs at least 1 bit; cellular stretching equals the affine stretch exactly; in the plane stretching keeps the number of holes and one gluing changes it by at most 1; the factor problem R(H) behind reliefs is NP-hard (NP-hardness of the number of actions itself is not proven). The *segment rule* is exact up to three stretches and fails at four (an 11-cell counterexample); with a third kind of step, *shift* (the author's idea), its general form — the *piece rule* — is exact for any number of steps in any dimension (proved; the tail rule behind it was checked on 30 million admissible stretches). Core formalized in Lean 4: 48 theorems without libraries plus 9 with Mathlib (rank bound, tree method, exact loss count), no sorry.
+**English summary.** A system of actions on shapes made of lattice cells: stretch or compress part of a shape along one axis by an integer factor (α), delete cells (σ), glue or unglue touching cells (β). Each action has an information loss in bits; each shape has a number of actions needed to build it from one cell. Proven: every vanished cell costs at least 1 bit; cellular stretching equals the affine stretch exactly; in the plane stretching keeps the number of holes and one gluing changes it by at most 1; the factor problem R(H) behind reliefs is NP-hard (NP-hardness of the number of actions itself is not proven). The *segment rule* is exact up to three stretches and fails at four (an 11-cell counterexample); with a third kind of step, *shift* (the author's idea), its general form — the *piece rule* — is exact for any number of steps in any dimension (proved; the tail rule behind it was checked on 30 million admissible stretches). Core formalized in Lean 4: 52 theorems without libraries (including the tail rule on a line) plus 9 with Mathlib (rank bound, tree method, exact loss count), no sorry.
 
 **Main text 2.3 (18 pp.):** [English](основной-текст/osnova-en.pdf) · [Русский](основной-текст/osnova.pdf). **Read the paper:** [English](статья/setka-en.pdf) · [中文](статья/setka-zh.pdf) · [Русский](статья/setka.pdf). Author: Muhammad Zafarov. License: CC BY 4.0 (text), MIT (code). Questions, criticism and counterexamples are welcome — open an Issue.
 
@@ -33,7 +33,7 @@
 | `Относительная сетка — результаты счёта.txt` | Приложение: счёт на малых сетках |
 | `рисунки/` | Рисунки 1–22 |
 | `программы/` | Программы проверок (как запускать — раздел 12 теории) |
-| `lean/` | Формальная запись ядра на Lean 4: 48 теорем, без sorry, только стандартные аксиомы (файл `Setka/Core.lean` — строгая модель ядра; сборка: `lake build`, проверка аксиом: `lake env lean Check.lean`) |
+| `lean/` | Формальная запись ядра на Lean 4: 52 теоремы, без sorry, только стандартные аксиомы (файл `Setka/Core.lean` — строгая модель ядра; сборка: `lake build`, проверка аксиом: `lake env lean Check.lean`) |
 | `lean-mathlib/` | Ещё 9 теорем на Lean 4 с библиотекой Mathlib: ранговая граница, метод деревьев, точный подсчёт прообразов |
 
 ## Специальная и общая система

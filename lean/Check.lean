@@ -48,3 +48,7 @@ open Setka
 #print axioms Setka.Core.two_stretches
 #print axioms Setka.Core.BReach.mono
 #print axioms Setka.Core.beta_two
+#print axioms Setka.Tail.forward
+#print axioms Setka.Tail.start
+#print axioms Setka.Tail.tail
+#print axioms Setka.Tail.piece_step
