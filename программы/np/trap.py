@@ -42,28 +42,30 @@ def reach(state,target,dmax):
         fr=nf
         if len(seen)>200000: return None
     return None
-random.seed(int(sys.argv[1]) if len(sys.argv)>1 else 1)
-inst=0; traps=0; ex=None
-for _ in range(400):
-    # 2 bodies, single cells at random spots; target = state after 3 random moves
-    cells=random.sample([(x,y) for x in range(W) for y in range(H)],2)
-    S=tuple(frozenset([c]) for c in cells); T=S
-    for _ in range(3):
-        opts=list(moves(T)); 
-        if not opts: break
-        T=random.choice(opts)[1]
-    if T==S: continue
-    L=reach(S,T,4)
-    if L is None: continue
-    inst+=1
-    for i,X in moves(S):
-        joint=reach(X,T,4)
-        if joint is not None: continue
-        alone=all(reach((X[k],),(T[k],),4) is not None for k in range(2))
-        if alone:
-            traps+=1
-            if ex is None: ex=(S,T,X,L)
-print('instances',inst,'shared traps (first moves)',traps)
-if ex:
-    S,T,X,L=ex; show=lambda st:[sorted(b) for b in st]
-    print('start',show(S)); print('target',show(T),'l =',L); print('bad first move ->',show(X))
+def main():
+    random.seed(int(sys.argv[1]) if len(sys.argv)>1 else 1)
+    inst=0; traps=0; ex=None
+    for _ in range(400):
+        # 2 bodies, single cells at random spots; target = state after 3 random moves
+        cells=random.sample([(x,y) for x in range(W) for y in range(H)],2)
+        S=tuple(frozenset([c]) for c in cells); T=S
+        for _ in range(3):
+            opts=list(moves(T)); 
+            if not opts: break
+            T=random.choice(opts)[1]
+        if T==S: continue
+        L=reach(S,T,4)
+        if L is None: continue
+        inst+=1
+        for i,X in moves(S):
+            joint=reach(X,T,4)
+            if joint is not None: continue
+            alone=all(reach((X[k],),(T[k],),4) is not None for k in range(2))
+            if alone:
+                traps+=1
+                if ex is None: ex=(S,T,X,L)
+    print('instances',inst,'shared traps (first moves)',traps)
+    if ex:
+        S,T,X,L=ex; show=lambda st:[sorted(b) for b in st]
+        print('start',show(S)); print('target',show(T),'l =',L); print('bad first move ->',show(X))
+if __name__=="__main__": main()
