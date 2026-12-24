@@ -34,7 +34,7 @@ def back(t,G,levels):
             out.append(w); t=x
         else: out.append(())
     return t,out[::-1]
-def ternary(ts):                                      # theorem 26(b): returns steps [(a,f,set of columns)]
+def ternary(ts):                                      # theorem 27(b): returns steps [(a,f,set of columns)]
     ts=list(ts); st=[]
     while max(ts)>3:
         for a in (1,2,3):
