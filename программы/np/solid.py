@@ -10,7 +10,7 @@ def moves_s(state, allow_comp=True):
         for ax in (0,1):
             for d in (1,-1):
                 for a in range(-1,(W if ax==0 else H)+1):
-                    for f in (2,3):
+                    for f in getattr(trap,'FS',(2,3)):
                         for kind in (('s','c') if allow_comp else ('s',)):
                             nb=set(); moved=False; ok=True
                             for c in b:
