@@ -18,10 +18,11 @@ def acyc_feasible(n,cl):
             e=base+[(('O',ci,pick[ci]),('V',abs(cl[ci][pick[ci]]))) for ci in range(len(cl))]
             if acyclic(e): return True
     return False
-random.seed(5); bad=0; ns=[0,0]
-for _ in range(1500):
-    n=2; m=random.randint(6,9)
-    cl=[tuple(random.choice((1,-1))*random.randint(1,n) for _ in range(3)) for _ in range(m)]
-    s=sat(n,cl); a=acyc_feasible(n,cl); ns[s]+=1
-    if s!=a: bad+=1; print('MISMATCH',cl,s,a)
-print('formulas: satisfiable',ns[1],'unsatisfiable',ns[0],'mismatches',bad)
+if __name__=="__main__":
+    random.seed(5); bad=0; ns=[0,0]
+    for _ in range(1500):
+        n=2; m=random.randint(6,9)
+        cl=[tuple(random.choice((1,-1))*random.randint(1,n) for _ in range(3)) for _ in range(m)]
+        s=sat(n,cl); a=acyc_feasible(n,cl); ns[s]+=1
+        if s!=a: bad+=1; print('MISMATCH',cl,s,a)
+    print('formulas: satisfiable',ns[1],'unsatisfiable',ns[0],'mismatches',bad)
