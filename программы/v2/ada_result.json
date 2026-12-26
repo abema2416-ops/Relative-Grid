@@ -1,0 +1,93 @@
+{
+ "rules": [
+  {
+   "rule": "min=1 и distinct=3",
+   "value": 3,
+   "fit": 1260,
+   "bad": 0,
+   "example": []
+  },
+  {
+   "rule": "w≥0 и distinct=4",
+   "value": 4,
+   "fit": 1560,
+   "bad": 62,
+   "example": [
+    [
+     [
+      5,
+      2,
+      4,
+      3,
+      5
+     ],
+     5
+    ]
+   ]
+  },
+  {
+   "rule": "w=3 и distinct=3",
+   "value": 3,
+   "fit": 0,
+   "bad": 0,
+   "example": []
+  },
+  {
+   "rule": "min=1 и distinct=2",
+   "value": 2,
+   "fit": 190,
+   "bad": 0,
+   "example": []
+  },
+  {
+   "rule": "runs=2 и n_max=1",
+   "value": 2,
+   "fit": 50,
+   "bad": 0,
+   "example": []
+  },
+  {
+   "rule": "runs≥3 и gcd≥2",
+   "value": 3,
+   "fit": 90,
+   "bad": 12,
+   "example": [
+    [
+     [
+      2,
+      4,
+      6,
+      2
+     ],
+     4
+    ]
+   ]
+  },
+  {
+   "rule": "n_max=3 и не divmax",
+   "value": 3,
+   "fit": 258,
+   "bad": 48,
+   "example": [
+    [
+     [
+      2,
+      3,
+      4,
+      4,
+      4
+     ],
+     4
+    ]
+   ]
+  }
+ ],
+ "all": [
+  500,
+  5730
+ ],
+ "survivors": [
+  0,
+  1670
+ ]
+}
