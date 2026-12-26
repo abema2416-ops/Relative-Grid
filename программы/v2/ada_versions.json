@@ -1,0 +1,68 @@
+{
+ "альфа": {
+  "rules": 10,
+  "train_cov": 0.661,
+  "test_answered": 2190,
+  "test_n": 5756,
+  "test_wrong": 348,
+  "hardest_l": 5,
+  "hardest_n": 448,
+  "hardest_answered": 402,
+  "hardest_wrong": 42
+ },
+ "бета": {
+  "rules": 10,
+  "train_cov": 0.661,
+  "test_answered": 2190,
+  "test_n": 5756,
+  "test_wrong": 348,
+  "hardest_l": 5,
+  "hardest_n": 448,
+  "hardest_answered": 402,
+  "hardest_wrong": 42
+ },
+ "гамма": {
+  "rules": 16,
+  "train_cov": 0.815,
+  "test_answered": 4178,
+  "test_n": 5756,
+  "test_wrong": 354,
+  "hardest_l": 5,
+  "hardest_n": 448,
+  "hardest_answered": 406,
+  "hardest_wrong": 46
+ },
+ "дельта": {
+  "rules": 19,
+  "train_cov": 0.826,
+  "test_answered": 4328,
+  "test_n": 5756,
+  "test_wrong": 390,
+  "hardest_l": 5,
+  "hardest_n": 448,
+  "hardest_answered": 408,
+  "hardest_wrong": 46
+ },
+ "эпсилон": {
+  "rules": 25,
+  "train_cov": 0.89,
+  "test_answered": 4866,
+  "test_n": 5756,
+  "test_wrong": 390,
+  "hardest_l": 5,
+  "hardest_n": 448,
+  "hardest_answered": 408,
+  "hardest_wrong": 46
+ },
+ "дзета": {
+  "rules": 25,
+  "train_cov": 0.89,
+  "test_answered": 4866,
+  "test_n": 5756,
+  "test_wrong": 390,
+  "hardest_l": 5,
+  "hardest_n": 448,
+  "hardest_answered": 408,
+  "hardest_wrong": 46
+ }
+}

@@ -1,0 +1,180 @@
+{
+ "log": [
+  {
+   "v": "альфа",
+   "train": 877,
+   "rules": 6,
+   "cov": 0.7115165336374002,
+   "exam": "ex_5x5.txt",
+   "answered": 2362,
+   "n": 3125,
+   "wrong": 90
+  },
+  {
+   "v": "бета",
+   "train": 4002,
+   "rules": 10,
+   "cov": 0.7021489255372314,
+   "exam": "ex_4x6.txt",
+   "answered": 510,
+   "n": 671,
+   "wrong": 44
+  },
+  {
+   "v": "гамма",
+   "train": 4673,
+   "rules": 10,
+   "cov": 0.7462015835651615,
+   "exam": "ex_3x9.txt",
+   "answered": 513,
+   "n": 513,
+   "wrong": 0
+  },
+  {
+   "v": "дельта",
+   "train": 5186,
+   "rules": 12,
+   "cov": 0.784419591207096,
+   "exam": "ex_6x4.txt",
+   "answered": 3590,
+   "n": 4096,
+   "wrong": 2
+  },
+  {
+   "v": "эпсилон",
+   "train": 9282,
+   "rules": 14,
+   "cov": 0.8847231200172376,
+   "exam": "ex_5x6.txt",
+   "answered": 3735,
+   "n": 4651,
+   "wrong": 330
+  },
+  {
+   "v": "дзета",
+   "train": 13933,
+   "rules": 25,
+   "cov": 0.8593267781525874,
+   "exam": "ex_4x7.txt",
+   "answered": 985,
+   "n": 1105,
+   "wrong": 0
+  }
+ ],
+ "final": {
+  "answered": 2789,
+  "n": 2789,
+  "wrong": 0,
+  "hard": [
+   2484,
+   2484,
+   0
+  ]
+ },
+ "rules": [
+  [
+   "min=1 и не divmax",
+   "1+R"
+  ],
+  [
+   "max≤5 и min=1",
+   "distinct"
+  ],
+  [
+   "runs≥3 и big≤2",
+   "1+R"
+  ],
+  [
+   "min=1 и distinct≤3",
+   "distinct"
+  ],
+  [
+   "distinct≥4 и R=3 и primes≤2",
+   "4"
+  ],
+  [
+   "distinct≥4 и n_max=1 и R=3",
+   "4"
+  ],
+  [
+   "n_max≥2 и big≤2",
+   "1+R"
+  ],
+  [
+   "min=1 и runs≤4 и ends_max",
+   "1+R"
+  ],
+  [
+   "min=1 и n_max=1 и ends_max",
+   "1+R"
+  ],
+  [
+   "ones≥2 и peaks≥2",
+   "1+R"
+  ],
+  [
+   "runs≤3 и peaks≥1 и R≥2",
+   "runs"
+  ],
+  [
+   "distinct=4 и runs=4 и R=3",
+   "4"
+  ],
+  [
+   "distinct≤3 и n_max=1 и ends_max",
+   "distinct"
+  ],
+  [
+   "max≤5 и n_max=1 и ends_max",
+   "distinct"
+  ],
+  [
+   "min≥2 и n_max=1 и ends_max",
+   "distinct"
+  ],
+  [
+   "w=4 и distinct=4 и R≥3",
+   "4"
+  ],
+  [
+   "runs=4 и peaks≥1 и big=4",
+   "4"
+  ],
+  [
+   "w≤4 и peaks=1 и R≥3",
+   "runs"
+  ],
+  [
+   "distinct=5",
+   "1+R"
+  ],
+  [
+   "distinct≥4 и peaks=3 и R≤3",
+   "1+R"
+  ],
+  [
+   "runs≤3 и peaks=0 и ends_max",
+   "1+R"
+  ],
+  [
+   "runs=6 и peaks≤2",
+   "1+R"
+  ],
+  [
+   "max≤5 и sym",
+   "1+R"
+  ],
+  [
+   "не divmax и sym",
+   "1+R"
+  ],
+  [
+   "n_max=2 и big=4 и не ends_max",
+   "4"
+  ],
+  [
+   "runs=5 и n_max=3 и peaks=3",
+   "big+1"
+  ]
+ ]
+}
