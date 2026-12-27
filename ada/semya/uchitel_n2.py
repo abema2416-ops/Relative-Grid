@@ -78,6 +78,9 @@ def teach(seq, seen, maxorder=3):
             if len(c) - 1 > 9: continue
             r = apply(c, seq, seen); R = fit(r, list(range(len(c) - 1, seen)))
             if R is None: continue
+            # письмо калибровщика: параметров должно быть меньше, чем видимых чисел (иначе это подгонка)
+            nl = lambda x: 1 if isinstance(x, str) else nl(x[1]) + nl(x[2])
+            if len(c) - 1 + nl(R) >= seen: continue
             e = build(c, R); O.SEEN = seen
             try:
                 if O.holds(e, seq, {}): return (e, steps, R, c), tried
