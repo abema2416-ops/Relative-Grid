@@ -9,7 +9,8 @@
 import math, itertools, json, time
 DIM = ['кг', 'м', 'с', 'А', 'К', 'моль']
 def dims(**kw): return tuple(kw.get(d, 0) for d in DIM)
-EXP = [x / 2 for x in range(-6, 7)]   # показатели −3 … 3 с шагом ½
+EXP = [x / 2 for x in range(-8, 9)]   # показатели −4 … 4 с шагом ½ (Стефан–Больцман: T⁴)
+TOL = 0.03
 def fit_k(rows, ps, names):
     ks = [r['y'] / math.prod(r[n]**p for n, p in zip(names, ps)) for r in rows]
     return sorted(ks)[len(ks) // 2]
@@ -22,7 +23,7 @@ def dim_law(task):
         k = fit_k(task['видимые'], ps, names)
         f = lambda r, k=k, ps=ps: k * math.prod(r[n]**p for n, p in zip(names, ps))
         e = err(task['видимые'], f)
-        if e < 0.03 and (best is None or sum(abs(p) for p in ps) < best[3]): best = ('размерности', f, f'y = {k:.4g}·' + '·'.join(f'{n}^{p:g}' for n, p in zip(names, ps) if p), sum(abs(p) for p in ps))
+        if e < TOL and (best is None or sum(abs(p) for p in ps) < best[3]): best = ('размерности', f, f'y = {k:.4g}·' + '·'.join(f'{n}^{p:g}' for n, p in zip(names, ps) if p), sum(abs(p) for p in ps))
     return best
 def shift_law(task):
     if len(task['переменные']) != 1: return None
@@ -33,7 +34,7 @@ def shift_law(task):
         if sxx == 0: continue
         b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx; a = my - b * mx
         f = lambda r, a=a, b=b, p=p: a + b * r[n]**p
-        if err(rows, f) < 0.03: return ('сдвиг+степень', f, f'y = {a:.4g} + {b:.4g}·{n}^{p:g}', 2)
+        if err(rows, f) < TOL: return ('сдвиг+степень', f, f'y = {a:.4g} + {b:.4g}·{n}^{p:g}', 2)
     return best
 def power_law(task):
     """Степень без единиц: y = k·x^p, p с шагом ¼ (в биологии законы часто «четвертные»: Клайбер, ¾)."""
@@ -43,7 +44,7 @@ def power_law(task):
     mx, my = sum(xs) / m, sum(ys) / m; b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx)**2 for x in xs)
     p = round(b * 4) / 4; k = math.exp(my - p * mx)
     f = lambda r, k=k, p=p: k * r[n]**p
-    return ('степень', f, f'y = {k:.4g}·{n}^{p:g}', 2) if err(rows, f) < 0.03 else None
+    return ('степень', f, f'y = {k:.4g}·{n}^{p:g}', 2) if err(rows, f) < TOL else None
 def exp_law(task):
     if len(task['переменные']) != 1: return None
     n = list(task['переменные'])[0]; rows = task['видимые']
@@ -52,7 +53,7 @@ def exp_law(task):
         mx, my = sum(xs) / m, sum(ys) / m; sxx = sum((x - mx)**2 for x in xs)
         b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx; A = math.exp(my - b * mx)
         f = lambda r, A=A, b=b, g=g: A * math.exp(b * g(r[n]))
-        if err(rows, f) < 0.03: return ('экспонента', f, f'y = {A:.4g}·{kind.replace("b", f"{b:.4g}").replace("x", n)}', 2)
+        if err(rows, f) < TOL: return ('экспонента', f, f'y = {A:.4g}·{kind.replace("b", f"{b:.4g}").replace("x", n)}', 2)
     return None
 CRIT = {1: 3.84, 2: 5.99, 3: 7.81, 4: 9.49}
 def ratio_law(task):
@@ -71,7 +72,7 @@ def solve(task):
         if method == dim_law and 'ответ_единицы' not in task: continue
         r = method(task)
         if r:
-            ok = err(task['скрытые'], r[1]) < 0.03   # Ядро: скрытые измерения
+            ok = err(task['скрытые'], r[1]) < TOL   # Ядро: скрытые измерения
             return (r[0], r[2], ok)
     return None
 g, G, R, kB = 9.81, 6.674e-11, 8.314, 1.380649e-23
