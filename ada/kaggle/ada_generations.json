@@ -1,0 +1,94 @@
+{
+ "поколение 1": {
+  "2": {
+   "order": 2,
+   "survived": true,
+   "learned_on": 16,
+   "integer": true,
+   "sec": 0.0
+  },
+  "3": {
+   "order": 4,
+   "survived": true,
+   "learned_on": 16,
+   "integer": true,
+   "sec": 0.0
+  },
+  "4": {
+   "order": 4,
+   "survived": true,
+   "learned_on": 16,
+   "integer": true,
+   "sec": 0.0
+  },
+  "5": {
+   "order": 8,
+   "survived": true,
+   "learned_on": 16,
+   "integer": true,
+   "sec": 0.0
+  },
+  "6": {
+   "order": 8,
+   "survived": true,
+   "learned_on": 16,
+   "integer": true,
+   "sec": 0.0
+  },
+  "7": {
+   "order": 16,
+   "survived": true,
+   "learned_on": 32,
+   "integer": true,
+   "sec": 0.1
+  },
+  "8": {
+   "order": 16,
+   "survived": true,
+   "learned_on": 32,
+   "integer": true,
+   "sec": 0.3
+  }
+ },
+ "поколение 2": {
+  "counts": [
+   1,
+   6,
+   30,
+   150,
+   726,
+   3534,
+   16926,
+   81390,
+   387966,
+   1853886,
+   8809878
+  ],
+  "law_survived": false,
+  "mu_ratio": [
+   4.799016594224994,
+   4.787619920372717,
+   4.772610453602473,
+   4.765276591985894
+  ]
+ },
+ "поколение 3": {
+  "samples": 60,
+  "common": 2,
+  "prefix": 2,
+  "tests": {
+   "135 без кентов": [
+    "не успел",
+    30
+   ],
+   "135 начало 1..2": [
+    "не успел",
+    30
+   ],
+   "135 вся общая часть": [
+    "не успел",
+    30
+   ]
+  }
+ }
+}
