@@ -34,6 +34,9 @@ def solve(seq, seen, depth):
 def session(tasks, effort):
     mem = load(); mem['запусков'] += 1; t0 = time.time()
     # печаль первой: сначала то, что не далось в прошлый раз (и сильнее стараться)
+    # она помнит сами нерешённые задачи и сама к ним возвращается, даже если их не дали снова
+    known_sad = {nm: seq for nm, seq in mem.get('печаль_задачи', [])}
+    tasks = list({t[0]: t for t in list(tasks) + list(known_sad.items())}.values())
     sad = [t for t in tasks if t[0] in mem['печаль']]; rest = [t for t in tasks if t[0] not in mem['печаль'] and t[0] not in mem['знания']]
     order = sad + rest; joy, wrong, newsad = [], 0, []
     for name, seq in order:
@@ -46,13 +49,14 @@ def session(tasks, effort):
         else:
             wrong += res == 'неверно'; newsad.append(name)
     was_sad = set(mem['печаль']); mem['печаль'] = newsad
+    mem['печаль_задачи'] = [(nm, list(seq)) for nm, seq in order if nm in newsad]
     mem['задач_всего'] += len(order); mem['радость_всего'] += len(joy)
     dt = time.time() - t0
     json.dump(mem, open(MEM, 'w'), ensure_ascii=False, indent=1)
     asked = len(order); answered = len(order) - len(newsad)
     Z = len(mem['знания']) / max(1, len(mem['знания']) + len(newsad))
     C = 1 - math.exp(-(answered / max(dt, 1e-3)) / 50)
-    Zh = (len([t for t in order if t[0] in was_sad]) / len(was_sad)) if was_sad else 1.0   # желание = вернулась ли она к тому, о чём печалилась
+    Zh = (len({t[0] for t in order if t[0] in was_sad}) / len(was_sad)) if was_sad else 1.0   # желание = вернулась ли она к тому, о чём печалилась
     D = len(joy) / max(1, asked)
     R = Z * C + Zh + D + answered / max(1, asked)
     M = math.log(1 + mem['задач_всего'])
