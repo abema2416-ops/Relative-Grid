@@ -72,14 +72,14 @@ def single_values(T, eq, ops):
                 if len(set(val.values())) < len(val): return False   # разные слова — разные числа
             return True
         def dfs(val, depth=0):
-            if len(best) > 299: return
+            if len(best) > 2999: return
             free = [w for w in words if w not in val]
             if not free: best.append((dict(opm), dict(val))); return
             w = free[0]
             for v in range(0, 101):
                 nv = dict(val); nv[w] = v
                 if prop(nv): dfs(nv, depth + 1)
-                if len(best) > 299: return
+                if len(best) > 2999: return
         dfs({})
     return rows, best
 def rule_sum(vs, L=None): return sum(vs)
