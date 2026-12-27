@@ -1,0 +1,12 @@
+const A=require('./core.js');
+const cat=[1,1,2,5,14,42,132,429,1430,4862,16796,58786,208012,742900];
+console.log(A.solveSeq(cat));
+console.log(A.solveSeq([0,1,1,2,3,5,8,13,21,34,55,89]));
+console.log(A.solveSeq([1,4,9,16,25,36,49,64,81]));
+console.log(A.solveSeq([1,1,2,5,15,52,203,877,4140,21147,115975]));
+console.log(A.solveText('У Ани на 5 яблок больше, чем у Бори. Вместе у них 15 яблок. Сколько яблок у Ани?'));
+console.log(A.solveText('Anna hat 3 mal so viele Äpfel wie Ben. Zusammen haben Anna und Ben 24 Äpfel. Wie viele Äpfel hat Ben?'));
+console.log(A.solveEq('x + y = 10\nx - y = 4'));
+console.log(A.solveEq('x+y=1; 2x+2y=5'));
+console.log(A.solveProb(2,6,'=',7));
+console.log(A.solveLaw([[0.25,1.003],[0.5,1.419],[1,2.006],[2,2.837],[4,4.012],[9,6.018]]));
