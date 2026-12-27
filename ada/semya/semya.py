@@ -106,11 +106,35 @@ def tochnye(q_formula, q_final):
         expr = sp.radsimp(sum(sol[0][cs[i]] * rs[i] ** n for i in range(L)))
         good = all(sp.nsimplify(sp.expand(expr.subs(n, k))) == seq[k] for k in range(min(len(seq), 30)))
         q_final.put(('формулы', name, {'формула': str(expr) if good else None}))
+def uchenik(q_final, seen=6):
+    """Ученик (как DreamCoder): по 6 первым числам ищет короткую программу, АДА проверяет её на невиданных числах,
+    повторяющиеся куски становятся новыми понятиями Δ, и следующий круг думает уже ими (понятия из понятий)."""
+    import obuchenie as O
+    O.SEEN = seen; lib = {}; letters = (f'Δ{i}' for i in range(1, 10000)); rounds = []
+    for rnd, maxsize in enumerate((5, 5, 7), 1):
+        solved = {}
+        for name, seq in O.TASKS.items():
+            e, _ = O.search(seq, lib, maxsize, ok=lambda e, seq=seq: O.holds(e, seq, lib))
+            if e is not None: solved[name] = O.show(e)
+        new = []
+        from collections import Counter
+        cnt = Counter(); trees = {}
+        for name in solved:
+            e, _ = O.search(O.TASKS[name], lib, maxsize, ok=lambda e, seq=O.TASKS[name]: O.holds(e, seq, lib))
+            trees[name] = e
+            for st in set(map(str, O.subtrees(e))): cnt[st] += 1
+        for e in trees.values():
+            for st in O.subtrees(e):
+                if cnt[str(st)] >= 2 and O.size(st, lib) >= 3 and st not in lib.values():
+                    nm = next(letters); lib[nm] = st; cnt[str(st)] = 0; new.append(f'{nm} = {O.show(st)}')
+        rounds.append({'круг': rnd, 'решено': len(solved), 'из': len(O.TASKS), 'новые_понятия': new})
+    q_final.put(('ученик', '', {'видит_чисел': seen, 'круги': rounds}))
 def auditor(q_final, n_tasks, out_path):
-    rec = {}; done = 0; extra = []
-    while done < n_tasks + 1:
+    rec = {}; done = 0; extra = []; learn = []
+    while done < n_tasks + 2:
         who, name, data = q_final.get()
         if who == 'обобщитель': extra.append(data); done += 1; continue
+        if who == 'ученик': learn.append(data); done += 1; continue
         rec.setdefault(name, {})[who] = data
         if who in ('формулы',) or (who == 'контролёр' and data.get('исход') == 3): done += 1
     verdicts = []
@@ -120,13 +144,13 @@ def auditor(q_final, n_tasks, out_path):
         law = d.get('ада', {}).get('закон'); f = d.get('формулы', {}).get('формула')
         if law: verdicts.append((name, 2, f'закон: {law[0]}' + (f'; точная формула: a(n) = {f}' if f else '')))
         else: verdicts.append((name, 4, 'закона нет, угадывать запрещено'))
-    json.dump({'исходы': verdicts, 'обобщения': extra}, open(out_path, 'w'), ensure_ascii=False, indent=1, default=str)
+    json.dump({'исходы': verdicts, 'обобщения': extra, 'ученик': learn}, open(out_path, 'w'), ensure_ascii=False, indent=1, default=str)
 if __name__ == '__main__':
     T = task_list(); qs = [mp.Queue() for _ in range(5)]; q_ideas, q_check, q_gen, q_formula, q_final = qs
     out = 'итог_семьи.json'; t0 = time.time()
     P = [mp.Process(target=kontroler, args=(T, q_ideas, q_final)), mp.Process(target=generator, args=(q_ideas, q_check)),
          mp.Process(target=ada_check, args=(q_check, q_gen, q_formula, q_final)), mp.Process(target=obobshitel, args=(q_gen, q_final)),
-         mp.Process(target=tochnye, args=(q_formula, q_final))]
+         mp.Process(target=tochnye, args=(q_formula, q_final)), mp.Process(target=uchenik, args=(q_final,))]
     A = mp.Process(target=auditor, args=(q_final, sum(1 for _, s in T if s[0] != 'bad') + 1, out))
     for p in P + [A]: p.start()
     for p in P + [A]: p.join()
@@ -137,3 +161,6 @@ if __name__ == '__main__':
     for e in R['обобщения']:
         for f, t, ps in e['семейства']: print(f'   семейство «{f}» (параметры {ps}): {t}')
         for t, fs in e['общее_для_нескольких_семейств']: print(f'   ПОНЯТИЕ ИЗ ПОНЯТИЙ: «{t}» верно сразу для семейств {fs}')
+    print('\nУченик (учится по 6 примерам):')
+    for L in R['ученик']:
+        for r in L['круги']: print(f"   круг {r['круг']}: решено {r['решено']}/{r['из']}" + (f"; новые понятия: {', '.join(r['новые_понятия'])}" if r['новые_понятия'] else ''))
