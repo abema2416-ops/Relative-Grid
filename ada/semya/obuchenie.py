@@ -29,7 +29,7 @@ SEEN = int(sys.argv[1]) if len(sys.argv) > 1 else 8
 START = 3                       # видит 8 чисел; формулу подбирает по точкам n = 3..7
 BASE = [('n', 0), ('A1', 0), ('A2', 0), ('A3', 0), ('1', 0), ('2', 0), ('3', 0)]
 OPS = {'+': lambda x, y: x + y, '−': lambda x, y: x - y, '·': lambda x, y: x * y,
-       '^': lambda x, y: x ** y if 0 <= y <= 12 and abs(x) <= 10**6 else None}
+       '^': lambda x, y: x ** y if 0 <= y <= 40 and abs(x) <= 100 else None}
 def leaf_vals(name, seq, pts):
     if name == 'n': return tuple(pts)
     if name[0] == 'A': k = int(name[1]); return tuple(seq[p - k] for p in pts)
