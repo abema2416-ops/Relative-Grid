@@ -80,9 +80,15 @@ def solve(combo):
     if len(sol) != 1 or len(sol[0]) != len(V): return None
     if any(not x.is_integer or x < 0 for x in sol[0].values()): return None
     return int(sol[0][V[ask]])
-def grams(s, ents):
+def strip_ents(s, ents):
     t = s.lower()
-    for e in ents: t = t.replace(e, ' ')
+    if CJK.search(t):
+        for e in ents: t = t.replace(e, ' ')
+        return t
+    # в языках с пробелами имя — целое слово, начинающееся с узора-имени (иначе остаются хвосты вроде «r» от «onar»)
+    return re.sub(r"[^\W\d_][\w'ʻ’-]*", lambda m: ' ' if m.group(0)[:3] in ents else m.group(0), t)
+def grams(s, ents):
+    t = strip_ents(s, ents)
     t = re.sub(r'\d+', ' ', t)
     out = set()
     for L in (1, 2, 3):
@@ -92,7 +98,7 @@ def grams(s, ents):
     return out
 class Lexicon:
     """Выученные значения узоров одного языка: какие узоры стоят при смысле «+», «−», «×», «Σ»."""
-    def __init__(self): self.words = {}
+    def __init__(self): self.words, self.longest = {}, {}
     def learn(self, examples):
         by = defaultdict(list)
         for text, ans in examples:
@@ -104,13 +110,14 @@ class Lexicon:
                 if len(kinds) == 1 and good[0][i][0] != '?': by[next(iter(kinds))].append(grams(s, ents))
         for k, gs in by.items():
             common = set.intersection(*gs); others = set().union(*[g for kk, v in by.items() if kk != k for g in v])
-            self.words[k] = sorted(common - others, key=lambda g: (len(g), g))[:4]
+            allg = sorted(common - others, key=lambda g: (len(g), g)); self.words[k] = allg[:4]; self.longest[k] = allg[-1] if allg else ''
         return self
 def score(combo, S, ents, lex):
     sc = 0
     for m, s in zip(combo, S):
         if m[0] == '?': continue
-        learned = {k for k, ws in (lex.words.items() if lex else []) if any(w in s.lower() for w in ws)}
+        clean = strip_ents(s, ents)      # узоры-имена не должны сойти за слова-смыслы
+        learned = {k for k, ws in (lex.words.items() if lex else []) if any(w in clean for w in ws)}
         h = hints_dict(s) | learned
         if m[-1] in h: sc += 2
         elif h & {'+big1', '+big2', '×big1', '×big2', 'Σ'}: sc -= 1
