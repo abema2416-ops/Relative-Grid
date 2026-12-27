@@ -1,0 +1,20 @@
+// ===== ЕДИНЫЙ КОД СЛОВ, ДОГАДКИ ПО ФОРМУЛАМ, ДОЛГОЕ ГЛУБОКОЕ МЫШЛЕНИЕ =====
+// Код слова: буквы → тройки букв → 128 чисел (одинаково для любого языка и письма; пробелы и ошибки почти не мешают)
+function wcode(text){const v=new Float64Array(128);const s=' '+String(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')+' ';for(let i=0;i+3<=s.length;i++){let h=2166136261;for(const ch of s.slice(i,i+3)){h^=ch.codePointAt(0);h=Math.imul(h,16777619)>>>0}v[h%128]+=1}let n=0;for(const x of v)n+=x*x;n=Math.sqrt(n)||1;for(let i=0;i<128;i++)v[i]/=n;return v}
+const wcos=(a,b)=>{let s=0;for(let i=0;i<128;i++)s+=a[i]*b[i];return s};
+// Догадки: P(смысл_i | код) = e^{s_i/τ} / Σ e^{s_j/τ}, τ = 0,08; кандидаты — всё, что я знаю (книга, уроки, мои открытия, суть разговоров)
+function knownMeanings(){const L=[];BOOK.forEach(([k,t])=>L.push({t,src:'книга',c:wcode(k+' '+t)}));(MEM.уроки||[]).forEach(u=>L.push({t:u.k+' — '+u.v,src:'урок от вас',c:wcode(u.k+' '+u.v)}));(MEM.открытия||[]).forEach(d=>L.push({t:'моё открытие: '+d.имя+' → '+d.terms.slice(0,5).join(', '),src:'мои мысли',c:wcode(d.имя)}));return L}
+function guesses(q,k=3){const c=wcode(q);const L=knownMeanings().map(m=>({...m,s:wcos(c,m.c)})).sort((a,b)=>b.s-a.s).slice(0,8);if(!L.length)return null;
+ const τ=0.08,Z=L.reduce((a,m)=>a+Math.exp(m.s/τ),0);return L.slice(0,k).map(m=>({t:m.t,src:m.src,p:Math.exp(m.s/τ)/Z,s:m.s}))}
+function guessText(q){const G=guesses(q);if(!G)return null;return(G[0].s<0.2?'Мои догадки здесь очень слабые: ваши слова мало похожи на то, что я знаю. Но вы просили догадки — вот они.\n':'')+'Точно я не знаю. Но вот мои догадки — я перевела ваши слова в код и сравнила с тем, что знаю (P = e^(сходство/τ) / Σ):\n'+G.map((g,i)=>`${i+1}) ${Math.round(g.p*100)}% — ${g.t} [${g.src}, сходство кода ${g.s.toFixed(2)}]`).join('\n')+'\nЭто догадки, а не истина: я их не проверяла.'}
+// Долгое мышление над рядом: перебираю a·A(n) ∘ b·B(n) + c, сколько успею (бюджет времени), и проверяю на ВСЕХ числах
+function deepSeq(x,budgetMs=1500){const t0=Date.now();let tried=0;const N=x.length;const BR=BRICKS.concat([['простые',(()=>{const P=[];for(let k=2;P.length<40;k++)if(P.every(p=>k%p))P.push(k);return n=>P[n-1]})()],['1',n=>1],['(−1)ⁿ',n=>(-1)**n],['n⁴',n=>n**4]]);
+ const ZERO=[['0',n=>0]];for(const BB of[ZERO,BR])for(const off of[1,0,2])for(const[an,A]of BR)for(const[bn,B]of BB)for(const[on,O]of OPS)for(const a of[1,2,3,-1,4,5])for(const b of[1,2,-1,3]){if(Date.now()-t0>budgetMs)return{found:null,tried,ms:Date.now()-t0};tried++;
+  const f=n=>O(a*A(n+off-1),b*B(n+off-1));const base=[];let okk=true;for(let i=0;i<N;i++){const v=f(i+1);if(!Number.isFinite(v)){okk=false;break}base.push(v)}if(!okk)continue;const c=x[0]-base[0];
+  if(base.every((v,i)=>v+c===x[i])){const sg=(on==='+'&&b<0)?'−':(on==='−'&&b<0)?'+':on;const ab=Math.abs(b);const nm=`${a===1?'':a===-1?'−':a+'·'}${an} ${sg} ${ab===1?'':ab+'·'}${bn}${c?' '+(c>0?'+ ':'− ')+Math.abs(c):''}${off!==1?' (с n от '+off+')':''}`;return{found:{имя:nm.replace(/ [+−] 0(?=$| )/,''),дальше:[0,1,2].map(j=>f(N+1+j)+c)},tried,ms:Date.now()-t0}}}
+ return{found:null,tried,ms:Date.now()-t0}}
+// Догадки о следующем числе без закона: несколько способов; вес = 1/(1+ошибка на прошлом), нормировано
+function seqGuesses(x){const m=[['продолжит последний шаг',h=>h[h.length-1]+(h[h.length-1]-h[h.length-2])],['умножится так же',h=>h[h.length-2]?Math.round(h[h.length-1]*h[h.length-1]/h[h.length-2]):NaN],['вторые разности те же',h=>h.length<3?NaN:2*h[h.length-1]-h[h.length-2]+((h[h.length-1]-h[h.length-2])-(h[h.length-2]-h[h.length-3]))],['сумма двух прошлых',h=>h[h.length-1]+h[h.length-2]]];
+ const R=m.map(([nm,f])=>{let e=0,c=0;for(let i=3;i<x.length;i++){const g=f(x.slice(0,i));if(Number.isFinite(g)){e+=Math.abs(g-x[i])/(Math.abs(x[i])+1);c++}}return{nm,g:f(x),w:c?1/(1+e/c*10):0.1}}).filter(r=>Number.isFinite(r.g));const W=R.reduce((a,r)=>a+r.w,0);
+ return R.sort((a,b)=>b.w-a.w).map(r=>`«${r.g}» ${Math.round(100*r.w/W)}% (${r.nm})`)}
+if(typeof module!=='undefined')module.exports={wcode,wcos,guesses,guessText,deepSeq,seqGuesses};

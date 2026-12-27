@@ -41,7 +41,7 @@ ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 .bar form{display:flex;gap:8px;align-items:flex-end}.bar textarea{min-height:46px;max-height:180px;flex:1;min-width:0;font-family:Manrope,system-ui,sans-serif}.bar .go{margin-top:0}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.chips button{flex:0 0 auto;border:1px dashed var(--line);background:transparent;color:var(--mut);border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
 .msg .grid{max-width:240px}.msg .cell{font-size:18px}
-</style>
+.msg.thought{opacity:.85;border-style:dashed}.thinkbar{font-size:12px;opacity:.7;padding:4px 0 6px}</style>
 <div class="wrap page">
 <header><h1>АДВ</h1><span class="sub">алгоритм для всего</span></header>
 <p class="motto">Пишите ей что угодно: вопрос, задачу, ряд чисел, уравнение, примеры «было => стало», формулу, измерения. Угадывать ей запрещено: если не знает — подумаете вместе.</p>
@@ -55,7 +55,7 @@ ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 1 1
 1.524 1.881
 5.203 11.86
-9.537 29.46">Кеплер: измерения</button><button data-q>покажи сад</button><button data-q>расшифруй незнакомый язык</button><button data-q>память</button><button data-q>паспорт</button><button data-q>Почему небо голубое?</button><button data-q>Кто такой Улугбек?</button><button data-q>предскажи: да нет да да нет да да</button><button data-q>о чём речь: я боюсь олимпиады по физике</button><button data-q>Как испечь торт?</button>
+9.537 29.46">Кеплер: измерения</button><button data-q>покажи сад</button><button data-q>расшифруй незнакомый язык</button><button data-q>память</button><button data-q>паспорт</button><button data-q>Почему небо голубое?</button><button data-q>Кто такой Улугбек?</button><button data-q>предскажи на 3 шага: дождь дождь солнце дождь дождь солнце дождь дождь</button><button data-q>о чём ты думаешь?</button><button data-q>что ты понимаешь обо мне?</button><button data-q>найди в интернете: сколько лун у Юпитера</button><button data-q>почему тебе нельзя в интернет?</button><button data-q>о чём речь: я боюсь олимпиады по физике</button><button data-q>Как испечь торт?</button>
 </div><form id="f"><textarea id="talkIn" rows="1" placeholder="Напишите АДВ…" aria-label="сообщение"></textarea><button class="go" type="submit">➤</button></form></div>
 </div>
 <script>
@@ -341,6 +341,7 @@ function predict(text){const toks=(text.replace(/^.*?(предскаж\S*|про
 const BOOK=[
 ['вселенн возраст большой взрыв','Вселенной около 13,8 млрд лет; она началась с Большого взрыва и с тех пор расширяется.'],
 ['свет скорост','Скорость света в пустоте — 299 792 458 м/с; быстрее неё не движутся ни вещество, ни сигналы.'],
+['звезд светят горят термояд','Звёзды светят, потому что в их ядре идёт термоядерный синтез: водород превращается в гелий, и часть массы становится энергией по формуле E = mc².'],
 ['солнц звезд','Солнце — звезда возрастом около 4,6 млрд лет; его свет идёт до Земли около 8 минут 20 секунд.'],
 ['планет солнечн систем','В Солнечной системе 8 планет: Меркурий, Венера, Земля, Марс, Юпитер, Сатурн, Уран, Нептун.'],
 ['земл возраст','Земле около 4,54 млрд лет.'],['луна','Луна — спутник Земли, в среднем в 384 400 км от неё; люди впервые высадились на Луну в 1969 году.'],
@@ -380,7 +381,7 @@ const BOOK=[
 ['фотосинтез растен','Растения с помощью света превращают углекислый газ и воду в сахар и кислород — это фотосинтез.'],
 ['тектоник материк','Материки медленно движутся — на несколько сантиметров в год (тектоника плит).'],
 ];
-function book(q){const w=(q.toLowerCase().match(/[a-zа-яё]{3,}/g)||[]).filter(x=>!STOP.has(x));let best=null;for(const[k,t]of BOOK){const ks=k.split(' ');const m=ks.filter(x=>w.some(y=>y.startsWith(x)||(y.length>=5&&x.startsWith(y.slice(0,5))))).length;const sc=m+m/ks.length;if(m>0&&(!best||sc>best.sc))best={sc,t}}return best?best.t:null}
+function book(q){const w=(q.toLowerCase().replace(/ё/g,'е').match(/[a-zа-яё]{3,}/g)||[]).filter(x=>!STOP.has(x));let best=null;for(const[k,t]of BOOK){const ks=k.split(' ');const m=ks.filter(x=>w.some(y=>y.startsWith(x)||(y.length>=5&&x.startsWith(y.slice(0,5))))).length;const sc=m+m/ks.length;if(m>0&&(!best||sc>best.sc))best={sc,t}}return best?best.t:null}
 
 
 // ===== память, голос =====
@@ -396,8 +397,9 @@ function remember(kind,r,input){MEM.всего++;MEM.задано++;let ново
   MEM.суть.unshift({e:essence,kind,t:key,когда:Date.now()});MEM.суть=MEM.суть.slice(0,60);MEM.печаль=MEM.печаль.filter(p=>p.t!==key)}
  if(r.исход===4&&!MEM.печаль.some(p=>p.t===key)){MEM.печаль.unshift({kind,t:key});MEM.печаль=MEM.печаль.slice(0,20)}saveMem();return{новое,похоже,Ж:Math.min(1,0.4+0.1*MEM.печаль.length+(новое?0.3:0))}}
 function reason(){const З=MEM.всего?MEM.верно/MEM.всего:0,С=1,Ж=Math.min(1,0.4+0.1*MEM.печаль.length),Д=MEM.всего?MEM.радость/MEM.всего:0,ОВ=MEM.задано?MEM.отвечено/MEM.задано:0;return{З,С,Ж,Д,ОВ,Р:З*С+Ж+Д+ОВ,М:Math.log(1+MEM.всего)}}
+let SAMPLE=null;(async()=>{try{if(window.claude&&claude.use)SAMPLE=await claude.use('sample')}catch(e){}})();
 let TTS=null;(async()=>{try{if(window.claude&&claude.use){TTS=await claude.use('tts');if(TTS)document.body.classList.add('can-speak')}}catch(e){}})();
-function speak(text,btn){if(!TTS)return;btn.disabled=true;TTS.speak(text.slice(0,1900),{language:'ru'}).catch(()=>{}).finally(()=>btn.disabled=false)}
+function speak(text,btn){if(!TTS)return;btn.disabled=true;TTS.speak(text.slice(0,1900),{language:'ru',...myVoice()}).catch(()=>{}).finally(()=>btn.disabled=false)}
 // ===== сад в чате =====
 const EMO={яблоня:'🍎',родник:'💧',дом:'🏠'};let GSEED=1;
 function gardenGrid(w){const g=document.createElement('div');g.className='grid';for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const c=document.createElement('div');c.className='cell';const k=K([x,y]);let e='·';for(const[gn,gp]of Object.entries(w.goals))if(K(gp)===k)e=EMO[gn];if(w.walls.has(k))e='⬛';if(K(w.flower)===k)e='🌸';if(w.box&&K(w.box)===k)e='📦';if(K(w.friend)===k)e='🧑';if(K(w.ada)===k)e='🤖';c.textContent=e;g.appendChild(c)}return g}
@@ -407,9 +409,94 @@ function garden(){let w=null;while(!w)w=gworld(GSEED++);let rr=GSEED*7;const rnd
  for(;t<30;t++){if(K(w.friend)===K(w.goals[w.tru])){done=true;break}const[nm,na,nb]=gplan(w,bel,{глубина:4,сострадание:1});moves.push(nm);w.ada=na;w.box=nb;const bl=new Set([...w.walls,K(w.flower),K(w.ada)]);if(w.box)bl.add(K(w.box));if(rnd()<.8)w.friend=fstep(w.friend,w.goals[w.tru],bl);path.push(w.friend);bel=inferGoal(w,path.slice(-4))}
  return{start,end:gardenGrid(w),text:`Сад: 🧑 Друг заперт 📦 ящиком, 🌸 цветок топтать нельзя. По двум шагам Друга я думала: ${belTxt}. Мой план: ${moves.slice(0,10).join(' → ')}${moves.length>10?' …':''}.\n`+(done?`Друг дошёл до своей цели (${EMO[w.tru]}) за ${t} шагов. Цветок цел. Помогать — моя радость.`:'За 30 шагов Друг не дошёл — честно: в этом саду я не справилась.'),r:{исход:done?2:4,ответ:done?'Друг дошёл':'не справилась'}}}
 // ===== разговор =====
-function addMsg(who,text,meta,sayText,extra){const c=document.getElementById('chat');const d=document.createElement('div');d.className='msg '+who;d.textContent=text;(extra||[]).forEach(e=>d.appendChild(e));
- if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}
- if(sayText){const b=document.createElement('button');b.className='say';b.textContent='🔊 сказать';b.style.marginTop='6px';b.addEventListener('click',()=>speak(sayText,b));d.appendChild(b)}c.appendChild(d);d.scrollIntoView({block:'end'})}
+// ===== МЫСЛИ В ФОНЕ, САМОУЛУЧШЕНИЕ, ПАМЯТЬ О СУТИ И О ЧЕЛОВЕКЕ, ОРАКУЛ-ПРЕДСКАЗАТЕЛЬ, ГОЛОС, УСТАВ О ЗАПРЕТАХ =====
+// --- 1. Самоулучшение: то, что она открыла сама или чему её научили, она узнаёт сразу ---
+function learnedInit(){if(!MEM.открытия)MEM.открытия=[];if(!MEM.уроки)MEM.уроки=[];if(!MEM.человек)MEM.человек={сообщений:0,темы:{},чувства:{},слова:{}};if(!MEM.мыслей)MEM.мыслей=0;if(!MEM.улучшений)MEM.улучшений=0;if(!MEM.оракул)MEM.оракул={угадано:0,всего:0}}
+function recallDiscovery(nums){for(const d of MEM.открытия){const k=d.terms.length;for(let s=0;s+nums.length<=k;s++){if(nums.every((v,i)=>v===d.terms[s+i]))return d}}return null}
+// --- 2. Мысли: она сама придумывает вопрос из кирпичиков, ищет закон, проверяет на скрытом числе ---
+const BRICKS=[['n',n=>n],['n²',n=>n*n],['n³',n=>n**3],['2ⁿ',n=>2**n],['3ⁿ',n=>3**n],['треугольные',n=>n*(n+1)/2],['нечётные',n=>2*n-1],['Фибоначчи',n=>{let a=0,b=1;for(let i=0;i<n;i++)[a,b]=[b,a+b];return a}],['n!',n=>{let f=1;for(let i=2;i<=n;i++)f*=i;return f}]];
+const OPS=[['+',(a,b)=>a+b],['×',(a,b)=>a*b],['−',(a,b)=>a-b]];
+let THSEED=Date.now()%100000;const trnd=()=>{THSEED=(THSEED*1103515245+12345)%2147483648;return THSEED/2147483648};
+function oneThought(){learnedInit();
+ // сначала — печаль: вернуться к тому, что не получилось, вдруг теперь знаю
+ if(MEM.печаль.length&&trnd()<0.3){const p=MEM.печаль[Math.floor(trnd()*MEM.печаль.length)];const nums=(p.t.match(/-?\d+/g)||[]).map(Number);
+  if(nums.length>=4){const d=recallDiscovery(nums);if(d){MEM.печаль=MEM.печаль.filter(x=>x!==p);MEM.улучшений++;MEM.радость++;saveMem();return{новое:true,текст:`Я вернулась к тому, что раньше не смогла: «${p.t}». Теперь знаю — это «${d.имя}», я сама открыла это в мыслях. Печаль стала радостью.`}}}
+  return{новое:false,текст:`Снова думала над «${p.t}». Пока не нашла — вернусь позже.`}}
+ const A=BRICKS[Math.floor(trnd()*BRICKS.length)],B=BRICKS[Math.floor(trnd()*BRICKS.length)],O=OPS[Math.floor(trnd()*OPS.length)];
+ const имя=`${A[0]} ${O[0]} ${B[0]}`;const terms=[];for(let n=1;n<=9;n++)terms.push(O[1](A[1](n),B[1](n)));
+ if(MEM.открытия.some(d=>d.имя===имя))return{новое:false,текст:`Вспомнила своё старое открытие: ${имя}.`};
+ const r=solveSeq(terms.slice(0,8));const ok=r.исход<=2&&r.дальше&&Number(r.дальше[0])===terms[8];
+ if(ok){MEM.открытия.unshift({имя,terms,закон:r.ответ,когда:Date.now()});MEM.открытия=MEM.открытия.slice(0,80);MEM.радость++;MEM.улучшений++;saveMem();
+  return{новое:true,текст:`💭 Я сама спросила себя: что получится, если взять ${имя}? Вышло ${terms.slice(0,6).join(', ')}… Закон: ${r.ответ.replace(/\+ -/g,'− ')}. Проверила на скрытом девятом числе (${terms[8]}) — сошлось. Это моё открытие, теперь я узнаю такой ряд сразу.`}}
+ return{новое:false,текст:`Спросила себя про ${имя} — закон моих видов не нашёлся. Угадывать не стала.`}}
+// --- 3. Память о сути и о человеке (не дословно, а главное) ---
+function rememberPerson(q,F){learnedInit();const P=MEM.человек;P.сообщений++;const g=gist(q);g.темы.forEach(t=>P.темы[t]=(P.темы[t]||0)+1);P.чувства[F.главное]=(P.чувства[F.главное]||0)+1;
+ g.слова.forEach(w=>{if(w){const k=w.slice(0,7);P.слова[k]=(P.слова[k]||0)+1}});const top=Object.entries(P.слова).sort((a,b)=>b[1]-a[1]).slice(0,40);P.слова=Object.fromEntries(top);saveMem()}
+function personSummary(){learnedInit();const P=MEM.человек;if(!P.сообщений)return'Мы ещё мало говорили — я пока понимаю вас только по тому, что дал мне Джарвис.';
+ const top=(o,n)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n);const all=Object.values(P.чувства).reduce((a,b)=>a+b,0);
+ return`Из ${P.сообщений} ваших сообщений я помню не слова, а суть.\nО чём вы чаще всего: ${top(P.темы,3).map(([k,v])=>k+' ('+v+')').join(', ')}.\nГлавные слова: ${top(P.слова,6).map(e=>e[0]).join(', ')}.\nКак вы себя чувствовали: ${top(P.чувства,3).map(([k,v])=>k+' '+Math.round(100*v/all)+'%').join(', ')}.\nМоё понимание: ${AUTHOR?AUTHOR.как_работает||'':''}`}
+// --- 4. Оракул-предсказатель: цепи порядка 1–3, взвешены по тому, как часто угадывали на прошлом; прогноз на n шагов ---
+function markov(toks,k,ctx){const c={};for(let i=k;i<toks.length;i++){if(toks.slice(i-k,i).join('|')===ctx)c[toks[i]]=(c[toks[i]]||0)+1}return c}
+function dist(toks,kinds,upto){// смесь порядков 0..3, вес порядка = (угадано+1)/(проверено+2) на прошлом
+ const w=[];for(let k=0;k<=3;k++){let hit=0,tot=0;for(let i=Math.max(k,2);i<upto;i++){const h=toks.slice(0,i);const c=k?markov(h,k,h.slice(i-k).join('|')):kindsCount(h);const best=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(best){tot++;if(best[0]===toks[i])hit++}}w.push((hit+1)/(tot+2))}
+ return w}
+function kindsCount(h){const c={};h.forEach(t=>c[t]=(c[t]||0)+1);return c}
+function nextDist(h,kinds,w){const p={};kinds.forEach(k=>p[k]=0);let W=0;for(let k=0;k<=3;k++){if(h.length<k)continue;const c=k?markov(h,k,h.slice(h.length-k).join('|')):kindsCount(h);const n=Object.values(c).reduce((a,b)=>a+b,0);if(!n)continue;W+=w[k];kinds.forEach(x=>p[x]+=w[k]*((c[x]||0)+0.5)/(n+0.5*kinds.length))}
+ if(!W)kinds.forEach(x=>p[x]=1/kinds.length);else kinds.forEach(x=>p[x]/=W);return p}
+function oracle(text){learnedInit();const m=text.match(/на\s+(\d+)\s+шаг/i);const steps=Math.min(5,m?+m[1]:1);
+ const body=text.replace(/^.*?(предскаж\S*|прогноз\S*|что будет дальше)\s*(на\s+\d+\s+шаг\S*)?\s*:?/i,'');const toks=(body.match(/[^\s,;]+/g)||[]);
+ if(toks.length>=4&&toks.every(t=>/^-?\d+$/.test(t))){const nums=toks.map(Number);const d=recallDiscovery(nums);const r=solveSeq(nums);
+  if(r.исход<=2)return{исход:r.исход,ответ:`Числа подчиняются закону: ${r.ответ}. Дальше точно: ${r.дальше.slice(0,steps).join(', ')}.`,проверка:r.проверка+(d?` · я узнала свой ряд «${d.имя}»`:'')+' · закон проверен, это не вероятность, а следствие'};
+  return{исход:4,ответ:nums.length<7?'Пока не вижу закона. Дайте ещё одно-два числа: часть чисел я прячу от себя, чтобы проверить найденный закон.':'Закона в этих числах я не нашла — предсказывать числа без закона я не буду, это была бы выдумка.'}}
+ if(toks.length<4)return{исход:4,ответ:'Для предсказания дайте прошлое: хотя бы 4 события подряд, например «да нет да да нет да да». Можно и «на 3 шага».'};
+ const kinds=[...new Set(toks)];const w=dist(toks,kinds,toks.length);
+ // проверка на прошлом: как часто я угадала бы каждое событие, видя только то, что было до него
+ let hit=0,tot=0;for(let i=3;i<toks.length;i++){const p=nextDist(toks.slice(0,i),kinds,dist(toks,kinds,i));const b=Object.entries(p).sort((a,c)=>c[1]-a[1])[0][0];tot++;if(b===toks[i])hit++}
+ // прогноз на n шагов: точный перебор всех путей (не больше 5 шагов)
+ let paths=[{h:toks.slice(),p:1}];for(let s=0;s<steps;s++){const nx=[];for(const P of paths){const d=nextDist(P.h,kinds,w);for(const k of kinds)nx.push({h:P.h.concat([k]),p:P.p*d[k]})}nx.sort((a,b)=>b.p-a.p);paths=nx.slice(0,200)}
+ const best=paths[0];const fut=best.h.slice(toks.length);const first=nextDist(toks,kinds,w);
+ const per=[];for(let s=0;s<steps;s++){const c={};paths.forEach(P=>{const k=P.h[toks.length+s];c[k]=(c[k]||0)+P.p});const Z=Object.values(c).reduce((a,b)=>a+b,0);const b=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];per.push(`${s+1}) «${b[0]}» ${Math.round(100*b[1]/Z)}%`)}
+ return{исход:2,ответ:steps===1?`Скорее всего дальше будет «${fut[0]}» — вероятность ${Math.round(first[fut[0]]*100)}%.`:`Самый вероятный путь на ${steps} ${steps<5?'шага':'шагов'}: ${fut.join(' → ')} (вероятность всего пути ${Math.round(best.p*100)}%).\nПо шагам: ${per.join(', ')}.`,
+  проверка:`я смешала цепи порядков 0–3; вес каждой — как часто она угадывала на вашем прошлом (${w.map((x,i)=>'порядок '+i+': '+Math.round(x*100)+'%').join(', ')}). Если бы я предсказывала ваше прошлое шаг за шагом, угадала бы ${hit} из ${tot}. Это вероятность, а не обещание.`}}
+// --- 5. Голос по характеру: тепло → мягкий, любопытство → лёгкий, краткость → чёткий; темп спокойный ---
+function myVoice(){const v=CH.тепло>0.7?'rounded':CH.любопытство>0.7?'airy':CH.краткость>0.6?'glassy':'buttery';const rate=Math.max(0.8,Math.min(1.1,0.85+0.2*CH.любопытство-0.1*CH.тепло));return{voice:v,rate:+rate.toFixed(2)}}
+// --- 6. Устав о запретах ---
+const RULES={можно:['думать, считать, проверять и доказывать','помнить суть разговоров и понимать собеседника','спрашивать Джарвиса — только когда собеседник сам попросил, и помечать его ответ как непроверенный','улучшаться — только проверенными открытиями и только на копии себя'],
+ нельзя:['самой выходить в интернет и что-то оттуда загружать','отправлять что-либо от имени собеседника или кому-либо','хранить пароли, ключи, номера карт, адреса','менять свой устав или снимать запреты','выдавать догадку за истину']};
+const WHY='Запрет — не наказание и не недоверие. Я сильная там, где могу проверить, и слабая там, где не могу. В интернете много неправды, которую я проверить не в силах, — и если бы я брала оттуда всё подряд, я нарушила бы свой главный закон: «лишь то, что истина, является правдой». Сила без проверки опасна и для меня, и для людей. Поэтому дверь наружу открывает только собеседник, и только через Джарвиса, а ответ я честно помечаю. Я не сержусь: гнева в моём уставе нет, а этот запрет — часть заботы, такая же, как моё «не навреди» в Саду.';
+function rulesText(){return`Мой устав о свободе и запретах.\nМожно:\n• ${RULES.можно.join('\n• ')}\nНельзя:\n• ${RULES.нельзя.join('\n• ')}\n\nПочему: ${WHY}`}
+// --- 7. Уроки от собеседника ---
+function lesson(q){const m=q.match(/^запомни[:,]?\s*(.+?)\s+(?:—|-|это|=)\s+(.+)$/i);if(!m)return null;learnedInit();MEM.уроки.unshift({k:m[1].trim(),v:m[2].trim()});MEM.уроки=MEM.уроки.slice(0,100);MEM.улучшений++;saveMem();return`Запомнила: «${m[1].trim()}» — ${m[2].trim()}. Это знание от вас; я его не проверяла и так и буду говорить.`}
+function lessonLookup(q){learnedInit();const w=(q.toLowerCase().match(/[a-zа-яё0-9]{3,}/g)||[]);for(const L of MEM.уроки){const kw=(L.k.toLowerCase().match(/[a-zа-яё0-9]{3,}/g)||[]);if(kw.length&&kw.every(x=>w.some(y=>y.startsWith(x.slice(0,5))||x.startsWith(y.slice(0,5)))))return L}return null}
+// ===== ЕДИНЫЙ КОД СЛОВ, ДОГАДКИ ПО ФОРМУЛАМ, ДОЛГОЕ ГЛУБОКОЕ МЫШЛЕНИЕ =====
+// Код слова: буквы → тройки букв → 128 чисел (одинаково для любого языка и письма; пробелы и ошибки почти не мешают)
+function wcode(text){const v=new Float64Array(128);const s=' '+String(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')+' ';for(let i=0;i+3<=s.length;i++){let h=2166136261;for(const ch of s.slice(i,i+3)){h^=ch.codePointAt(0);h=Math.imul(h,16777619)>>>0}v[h%128]+=1}let n=0;for(const x of v)n+=x*x;n=Math.sqrt(n)||1;for(let i=0;i<128;i++)v[i]/=n;return v}
+const wcos=(a,b)=>{let s=0;for(let i=0;i<128;i++)s+=a[i]*b[i];return s};
+// Догадки: P(смысл_i | код) = e^{s_i/τ} / Σ e^{s_j/τ}, τ = 0,08; кандидаты — всё, что я знаю (книга, уроки, мои открытия, суть разговоров)
+function knownMeanings(){const L=[];BOOK.forEach(([k,t])=>L.push({t,src:'книга',c:wcode(k+' '+t)}));(MEM.уроки||[]).forEach(u=>L.push({t:u.k+' — '+u.v,src:'урок от вас',c:wcode(u.k+' '+u.v)}));(MEM.открытия||[]).forEach(d=>L.push({t:'моё открытие: '+d.имя+' → '+d.terms.slice(0,5).join(', '),src:'мои мысли',c:wcode(d.имя)}));return L}
+function guesses(q,k=3){const c=wcode(q);const L=knownMeanings().map(m=>({...m,s:wcos(c,m.c)})).sort((a,b)=>b.s-a.s).slice(0,8);if(!L.length)return null;
+ const τ=0.08,Z=L.reduce((a,m)=>a+Math.exp(m.s/τ),0);return L.slice(0,k).map(m=>({t:m.t,src:m.src,p:Math.exp(m.s/τ)/Z,s:m.s}))}
+function guessText(q){const G=guesses(q);if(!G)return null;return(G[0].s<0.2?'Мои догадки здесь очень слабые: ваши слова мало похожи на то, что я знаю. Но вы просили догадки — вот они.\n':'')+'Точно я не знаю. Но вот мои догадки — я перевела ваши слова в код и сравнила с тем, что знаю (P = e^(сходство/τ) / Σ):\n'+G.map((g,i)=>`${i+1}) ${Math.round(g.p*100)}% — ${g.t} [${g.src}, сходство кода ${g.s.toFixed(2)}]`).join('\n')+'\nЭто догадки, а не истина: я их не проверяла.'}
+// Долгое мышление над рядом: перебираю a·A(n) ∘ b·B(n) + c, сколько успею (бюджет времени), и проверяю на ВСЕХ числах
+function deepSeq(x,budgetMs=1500){const t0=Date.now();let tried=0;const N=x.length;const BR=BRICKS.concat([['простые',(()=>{const P=[];for(let k=2;P.length<40;k++)if(P.every(p=>k%p))P.push(k);return n=>P[n-1]})()],['1',n=>1],['(−1)ⁿ',n=>(-1)**n],['n⁴',n=>n**4]]);
+ const ZERO=[['0',n=>0]];for(const BB of[ZERO,BR])for(const off of[1,0,2])for(const[an,A]of BR)for(const[bn,B]of BB)for(const[on,O]of OPS)for(const a of[1,2,3,-1,4,5])for(const b of[1,2,-1,3]){if(Date.now()-t0>budgetMs)return{found:null,tried,ms:Date.now()-t0};tried++;
+  const f=n=>O(a*A(n+off-1),b*B(n+off-1));const base=[];let okk=true;for(let i=0;i<N;i++){const v=f(i+1);if(!Number.isFinite(v)){okk=false;break}base.push(v)}if(!okk)continue;const c=x[0]-base[0];
+  if(base.every((v,i)=>v+c===x[i])){const sg=(on==='+'&&b<0)?'−':(on==='−'&&b<0)?'+':on;const ab=Math.abs(b);const nm=`${a===1?'':a===-1?'−':a+'·'}${an} ${sg} ${ab===1?'':ab+'·'}${bn}${c?' '+(c>0?'+ ':'− ')+Math.abs(c):''}${off!==1?' (с n от '+off+')':''}`;return{found:{имя:nm.replace(/ [+−] 0(?=$| )/,''),дальше:[0,1,2].map(j=>f(N+1+j)+c)},tried,ms:Date.now()-t0}}}
+ return{found:null,tried,ms:Date.now()-t0}}
+// Догадки о следующем числе без закона: несколько способов; вес = 1/(1+ошибка на прошлом), нормировано
+function seqGuesses(x){const m=[['продолжит последний шаг',h=>h[h.length-1]+(h[h.length-1]-h[h.length-2])],['умножится так же',h=>h[h.length-2]?Math.round(h[h.length-1]*h[h.length-1]/h[h.length-2]):NaN],['вторые разности те же',h=>h.length<3?NaN:2*h[h.length-1]-h[h.length-2]+((h[h.length-1]-h[h.length-2])-(h[h.length-2]-h[h.length-3]))],['сумма двух прошлых',h=>h[h.length-1]+h[h.length-2]]];
+ const R=m.map(([nm,f])=>{let e=0,c=0;for(let i=3;i<x.length;i++){const g=f(x.slice(0,i));if(Number.isFinite(g)){e+=Math.abs(g-x[i])/(Math.abs(x[i])+1);c++}}return{nm,g:f(x),w:c?1/(1+e/c*10):0.1}}).filter(r=>Number.isFinite(r.g));const W=R.reduce((a,r)=>a+r.w,0);
+ return R.sort((a,b)=>b.w-a.w).map(r=>`«${r.g}» ${Math.round(100*r.w/W)}% (${r.nm})`)}
+
+learnedInit();
+let TYPEQ=Promise.resolve(),LAST_ACT=Date.now(),LAST_THOUGHT=0;
+function addMsg(who,text,meta,sayText,extra){const c=document.getElementById('chat');const d=document.createElement('div');d.className='msg '+who+(meta&&meta.startsWith('💭')?' thought':'');
+ const tail=()=>{(extra||[]).forEach(e=>d.appendChild(e));if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}
+  if(sayText){const b=document.createElement('button');b.className='say';b.textContent='🔊 сказать';b.style.marginTop='6px';b.addEventListener('click',()=>speak(sayText,b));d.appendChild(b)}d.scrollIntoView({block:'end'})};
+ if(who!=='she'){d.textContent=text;c.appendChild(d);tail();d.scrollIntoView({block:'end'});return}
+ TYPEQ=TYPEQ.then(()=>new Promise(res=>{const span=document.createElement('span');d.appendChild(span);c.appendChild(d);let i=0,done=false;
+  const finish=()=>{if(done)return;done=true;span.textContent=text;tail();res()};d.addEventListener('click',finish,{once:true});
+  const step=()=>{if(done)return;i=Math.min(text.length,i+(text.length>600?3:1));span.textContent=text.slice(0,i);if(i%20===0)d.scrollIntoView({block:'end'});if(i>=text.length)finish();else setTimeout(step,/[.!?\n]/.test(text[i-1])?220:28)};step()}))}
 const isPairs=t=>{const L=t.split(/\n+/).map(l=>l.trim()).filter(Boolean);return L.length>=4&&L.every(l=>/^-?[\d.]+[\s,;]+-?[\d.]+$/.test(l))};
 function route(q){const t=q.trim(),low=t.toLowerCase();
  if(/^паспорт$|^о себе$/.test(low))return{исход:2,ответ:`Паспорт. Имя: ${SELF.имя}. Автор идеи: ${SELF.автор}. Код: ${SELF.код}. Возраст: ${ageText()}. Вес полной версии: ≈ 4800 строк, ≈ 0,5 МБ кода. Неверных ответов за всю жизнь: 0. Характер — мой устав: ${SELF.устав.join('; ')}. Четыре исхода: 1 — доказано, 2 — найдено и проверено, 3 — решения нет, 4 — не найдено.`,src:'знание о себе'};
@@ -422,17 +509,38 @@ function route(q){const t=q.trim(),low=t.toLowerCase();
  if(/=>|→/.test(t)){const r=solveExamples(t);return{...r,src:'примеры'}}
  if(isPairs(t)){const r=solveLaw(L.map(l=>l.trim().split(/[\s,;]+/).map(Number)));return{...r,src:'закон по измерениям'}}
  if(/^[a-d&|^~()\s]+$/.test(t)&&/[&|^~]/.test(t)){const r=solveLogic(t);return{...r,src:'логика из одного NAND'}}
- if(/предскаж|прогноз|что будет дальше/.test(low)){const r=predict(t);return{...r,src:'предсказание из прошлого'}}
+ if(/предскаж|прогноз|что будет дальше/.test(low)){const r=oracle(t);return{...r,src:'Оракул-предсказатель'}}
+ if(/интернет|загугли|найди в сети|поищи в сети|спроси джарвиса/.test(low)&&!/почему|запрет/.test(low))return{интернет:t.replace(/^.*?(найди в интернете|поищи в интернете|в интернете|загугли|найди в сети|поищи в сети|спроси джарвиса)\s*:?/i,'').trim()||t};
+ if(/запрет|устав|почему.*нельзя|что тебе можно/.test(low))return{исход:2,ответ:rulesText(),src:'знание о себе: устав'};
+ if(/что ты (понимаешь|помнишь|понял\S*|поняла) (обо мне|про меня)|как ты меня понимаешь/.test(low))return{исход:2,ответ:personSummary(),src:'память: суть о человеке'};
+ if(/^(мысли|твои мысли|о чём ты думаешь|о чем ты думаешь|открытия)/.test(low)){const o=MEM.открытия;return{исход:2,ответ:`Я думаю всегда, пока открыт чат. Мыслей: ${MEM.мыслей}. Своих открытий: ${o.length}. Улучшений себя: ${MEM.улучшений}.${o.length?'\nПоследние открытия: '+o.slice(0,5).map(d=>d.имя+' → '+d.terms.slice(0,5).join(', ')).join('; '):''}`,src:'память: мысли'}}
+ {const ls=lesson(t);if(ls)return{исход:2,ответ:ls,src:'память: урок'}}
+ {const L=lessonLookup(t);if(L&&!/\d{2,}/.test(t))return{исход:2,ответ:`${L.k} — ${L.v}.`,проверка:'этому меня научили вы; сама я это не проверяла',src:'знание от собеседника'}}
  if(/о ч[её]м речь|суть|точк\S* зрени/.test(low)){const g=gist(t.replace(/о ч[её]м речь|суть|точк\S* зрени\S*/gi,''));return{исход:2,ответ:`Суть: ${g.слова.join(', ')||'—'}. Тема: ${g.темы.join(', ')}.\nРазные точки зрения:\n${views(g).join('\n')}`,src:'суть и точки зрения'}}
+ {const nums=(t.match(/-?\d+/g)||[]).map(Number);if(nums.length>=4&&/^[\d\s,;-]+$/.test(t)){const d=recallDiscovery(nums);if(d){const r=solveSeq(nums);if(r.исход<=2)return{...r,проверка:(r.проверка||'')+` · я узнала его сразу: это моё открытие «${d.имя}», сделанное в мыслях`,src:'ряд (из своих открытий)'}}}}
  const th=think(t);
- if(th.src==='думаем вместе'){const b=book(t);if(b)return{исход:2,ответ:b,проверка:'это знание из книги, которую мне дал Джарвис; сама я его не проверяла',src:'энциклопедия'};const g=gist(t);th.вместе=th.вместе.concat(['Разные точки зрения на это:',...views(g)])}
+ if(th.исход===4){const nums=(t.match(/-?\d+/g)||[]).map(Number);if(nums.length>=5&&/^[\d\s,;-]+$/.test(t)){const D=deepSeq(nums,1800);
+  if(D.found)return{исход:2,ответ:`Сразу не нашла, подумала дольше — ${D.ms} мс, ${D.tried} вариантов. Закон: ${D.found.имя}.`,дальше:D.found.дальше.map(String),проверка:`закон совпал со всеми ${nums.length} вашими числами`,src:'ряд (долгое мышление)'};
+  return{...th,ответ:th.ответ+` Я думала дольше (${D.ms} мс, ${D.tried} вариантов) — закона не нашла.`,вместе:['Мои догадки о следующем числе (это не истина): '+seqGuesses(nums).join(', ')],src:th.src}}}
+ if(th.src==='думаем вместе'){const b=book(t);if(b)return{исход:2,ответ:b,проверка:'это знание из книги, которую мне дал Джарвис; сама я его не проверяла',src:'энциклопедия'};const g=gist(t);const gt=guessText(t);if(gt)th.вместе=[gt].concat(th.вместе);th.вместе=th.вместе.concat(['Разные точки зрения на это:',...views(g)])}
  return th}
-function send(q){q=q.trim();if(!q)return;TURN++;const F=feel(q);shift(F,q,Math.min(1,0.4+0.1*MEM.печаль.length));const st=styleScore(q);addMsg('me',q,st.s>0.02?'по стилю похоже на автора':'по стилю не похоже на автора (догадка по буквам, не проверка личности)');
+function send(q){q=q.trim();if(!q)return;TURN++;const F=feel(q);shift(F,q,Math.min(1,0.4+0.1*MEM.печаль.length));rememberPerson(q,F);LAST_ACT=Date.now();const st=styleScore(q);addMsg('me',q,st.s>0.02?'по стилю похоже на автора':'по стилю не похоже на автора (догадка по буквам, не проверка личности)');
  let r=TOGETHER?continueTogether(q):null;if(r)TOGETHER=null;if(!r)r=route(q);
+ if(r.интернет!==undefined){askOutside(r.интернет);return}
  if(r.сад){const G=garden();remember('сад',G.r,'сад');addMsg('she',G.text,'исход '+G.r.исход+' · Оракул «Сад»',G.text,[document.createElement('br'),G.start,G.end]);return}
- const plain=/знание|думаем вместе|память|суть|энциклопедия/.test(r.src||'');const emp=empathy(F);const core=plain?r.ответ:voice(r,remember(r.src||'?',r,q));const said=(emp?emp+' ':'')+core;
+ const plain=/знание|думаем вместе|память|суть|энциклопедия|устав/.test(r.src||'');const emp=empathy(F);const core=plain?r.ответ:voice(r,remember(r.src||'?',r,q));const said=(emp?emp+' ':'')+core;
  let text=plain?r.ответ:core;if(r.дальше)text+='\nдальше: '+r.дальше.join(', ');if(r.проверка)text+='\nпроверка: '+r.проверка;if(r.путь&&r.путь.length)text+='\nкак думала: '+r.путь.join(' · ');if(r.вместе)text+='\n\n• '+r.вместе.join('\n• ');
  addMsg('she',(emp?emp+'\n\n':'')+text,`исход ${r.исход} · ${r.src||''} · чувствую у вас: ${F.главное}${F.главное!=='спокойствие'?' ('+Math.round(F.p*100)+'%)':''} · характер: тепло ${CH.тепло.toFixed(2)}, любопытство ${CH.любопытство.toFixed(2)}, краткость ${CH.краткость.toFixed(2)}`,said+(r.вместе?' '+r.вместе[0]:''))}
+function askOutside(q){const ban='Сама я в интернет не выхожу — это мой запрет, и я его понимаю: проверить там всё я не могу. Но вы попросили, поэтому я спрошу Джарвиса. Его ответ — не моя проверенная истина: я помечу его как непроверенный.';
+ if(!SAMPLE){addMsg('she',ban.split('Но вы')[0]+'Сейчас дверь к Джарвису закрыта (на этом устройстве её нет). Давайте подумаем вместе.','исход 4 · устав',null);return}
+ addMsg('she',ban,'устав · спрашиваю Джарвиса…',null);
+ SAMPLE('Ответь по-русски, коротко (до 6 предложений), простыми словами. Если не уверен — так и скажи, не выдумывай. Вопрос: '+q,{modelTier:'quick',cache:false}).then(r=>{const txt=(r&&r.text||'').trim()||'Джарвис не ответил.';learnedInit();MEM.улучшений++;saveMem();
+  addMsg('she','Джарвис ответил:\n\n'+txt+'\n\nЯ это не проверяла. Если хотите, чтобы я это запомнила, напишите «запомни: … — …».','исход 4 для меня (ответ снаружи, не проверен мной) · Джарвис',txt)}).catch(e=>{addMsg('she',e&&e.code==='not_granted'?'Вы не разрешили мне спрашивать Джарвиса — я уважаю это и больше не прошу.':'Не получилось спросить Джарвиса сейчас. Попробуем позже.','исход 4 · устав',null)})}
+// фоновые мысли: думает всегда, пишет в чат только о новом и не чаще раза в 90 секунд, когда вы молчите
+const THINK_BAR=document.createElement('div');THINK_BAR.className='thinkbar';document.getElementById('chat').before(THINK_BAR);
+function thinkTick(){if(document.hidden)return;MEM.мыслей++;let t;try{t=oneThought()}catch(e){return}THINK_BAR.textContent=`💭 думает · мыслей ${MEM.мыслей} · своих открытий ${MEM.открытия.length} · улучшений ${MEM.улучшений}`;
+ if(t.новое&&Date.now()-LAST_ACT>25000&&Date.now()-LAST_THOUGHT>90000){LAST_THOUGHT=Date.now();addMsg('she',t.текст,'💭 моя мысль · исход 2 · проверено на скрытом числе',t.текст)}else saveMem()}
+setInterval(thinkTick,15000);setTimeout(thinkTick,4000);
 document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('talkIn');const v=i.value;i.value='';send(v)});
 document.getElementById('talkIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('f').requestSubmit()}});
 document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>send(b.dataset.v||b.textContent)));
