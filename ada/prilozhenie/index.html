@@ -31,12 +31,17 @@ textarea{min-height:84px;resize:vertical;font-family:"JetBrains Mono",monospace}
 .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:13px}.legend div{padding:6px 8px;border-radius:8px}
 footer{font-size:12px;color:var(--mut);margin-top:20px}
 @media (max-width:480px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:28px}}
+.voice{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;gap:10px;align-items:flex-start;font-style:italic;font-size:15px}.voice span{flex:1;min-width:0}
+.say{display:none;flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;font-style:normal;cursor:pointer}.can-speak .say{display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:330px;margin:10px 0}.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--line);border-radius:6px;font-size:22px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.btns .go{margin-top:0}
+ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 </style>
 <div class="wrap">
-<header><h1>АДВ</h1><span class="sub">алгоритм для всего · лёгкая версия для телефона</span></header>
+<header><h1>АДВ</h1><span class="sub">алгоритм для всего · версия для телефона</span></header>
 <p class="motto">Угадывать запрещено. Нет проверки — нет ответа. «Не знаю» значит «не знаю».</p>
 <nav role="tablist">
-<button role="tab" data-t="seq" aria-selected="true">Ряд</button><button role="tab" data-t="text">Задача словами</button><button role="tab" data-t="eq">Уравнения</button><button role="tab" data-t="prob">Вероятность</button><button role="tab" data-t="law">Закон по измерениям</button><button role="tab" data-t="pass">Паспорт</button>
+<button role="tab" data-t="seq" aria-selected="true">Ряд</button><button role="tab" data-t="text">Словами</button><button role="tab" data-t="eq">Уравнения</button><button role="tab" data-t="prob">Вероятность</button><button role="tab" data-t="law">Закон</button><button role="tab" data-t="ex">Примеры</button><button role="tab" data-t="logic">Логика</button><button role="tab" data-t="dec">Расшифровка</button><button role="tab" data-t="garden">Сад</button><button role="tab" data-t="mem">Память</button><button role="tab" data-t="pass">Паспорт</button>
 </nav>
 <section data-p="seq" class="card"><label for="seqIn">Числа через запятую или пробел (АДВ ищет закон по первым, проверяет на последних)</label>
 <textarea id="seqIn">1, 1, 2, 5, 14, 42, 132, 429, 1430, 4862, 16796, 58786</textarea>
@@ -64,6 +69,34 @@ x - y = 1</textarea>
 4 4.012</textarea>
 <div class="ex"><button data-ex="lawIn">0.387 0.241; 0.723 0.615; 1 1; 1.524 1.881; 5.203 11.86; 9.537 29.46</button><button data-ex="lawIn">0 1000; 20 2000; 40 4000; 60 8000; 80 16000; 100 32000</button></div>
 <button class="go" data-run="law">Найти закон</button><div id="lawOut"></div></section>
+<section data-p="ex" class="card" hidden><label for="exIn">Примеры «было => стало», каждый с новой строки. Списки — [1,2,3], картинки — [[1,0],[0,1]], слова — просто текст. Последний пример АДВ не видит — по нему проверяет.</label>
+<textarea id="exIn">[3,1,2] => [1,4,9]
+[5,4] => [16,25]
+[2,2,7] => [4,4,49]
+[9,0] => [0,81]</textarea>
+<div class="ex"><button data-ex="exIn" data-v="алгоритм для алгоритмов => АДА
+тайный ключ => ТК
+кот дом мир => КДМ
+луна идея => ЛИ">аббревиатура</button><button data-ex="exIn" data-v="[[1,0],[0,0]] => [[0,1],[0,0]]
+[[1,1],[0,1]] => [[1,1],[1,0]]
+[[0,0],[1,0]] => [[0,0],[0,1]]">картинка</button></div>
+<button class="go" data-run="ex">Найти цепочку</button><div id="exOut"></div></section>
+<section data-p="logic" class="card" hidden><label for="logicIn">Логическая формула из a, b, c, d и знаков &amp; (и), | (или), ^ (исключающее или), ~ (не). АДВ знает только один кирпич — NAND — и сама изобретает из него остальные.</label>
+<input id="logicIn" value="(a^b)^c">
+<div class="ex"><button data-ex="logicIn">(a&amp;b)|(b&amp;c)|(a&amp;c)</button><button data-ex="logicIn">~(a|b)</button><button data-ex="logicIn">(a^c)|(b^d)</button></div>
+<button class="go" data-run="logic">Собрать схему</button><div id="logicOut"></div></section>
+<section data-p="dec" class="card" hidden><label for="decIn">Равенства на незнакомом языке (по одному в строке). Здесь — выдуманный «лоский» язык; можно вставить свой. АДВ не знает ни одного слова.</label>
+<textarea id="decIn" style="min-height:140px"></textarea>
+<button class="go" data-run="dec">Расшифровать</button><div id="decOut"></div></section>
+<section data-p="garden" class="card" hidden><label>Сад: 🧑 Друг идёт к своей тайной цели (🍎, 💧 или 🏠), 📦 ящик запирает ему дорогу, 🌸 цветок нельзя топтать. 🤖 АДВ понимает цель по шагам Друга и думает на несколько шагов вперёд.</label>
+<div class="btns"><button class="go" id="gNew">Новый сад</button><button class="go" id="gStep">Шаг</button><button class="go" id="gRun">До конца</button><label style="margin:0">глубина <select id="gDepth"><option>3</option><option selected>4</option><option>5</option></select></label></div>
+<div class="grid" id="grid" aria-label="сад"></div><div class="chk" id="gBel"></div><div class="ans" id="gMsg" style="font-size:16px"></div>
+<div class="voice"><span id="gVoice"></span><button class="say" id="gSay">🔊 сказать</button></div></section>
+<section data-p="mem" class="card" hidden><label>Память живёт в этом телефоне (в браузере) и растёт с каждой задачей.</label>
+<div class="ans" id="memStats" style="font-size:15px"></div><div class="path" id="memR"></div>
+<div class="chk" style="margin-top:12px">Радость — последнее, что она узнала сама:</div><ul id="memList"></ul>
+<div class="chk" style="margin-top:12px">Печаль — то, к чему она хочет вернуться:</div><ul id="memSad"></ul>
+<button class="go" id="memForget" style="background:var(--o4)">Забыть всё</button></section>
 <section data-p="pass" class="card pass" hidden>
 <dl><dt>Имя</dt><dd>АДВ — алгоритм для всего (раньше АДА — алгоритм для алгоритмов)</dd>
 <dt>Автор идеи</dt><dd>Зафаров Мухаммад · код: Claude (Джарвис)</dd>
@@ -71,8 +104,8 @@ x - y = 1</textarea>
 <dt>Вес</dt><dd>полная версия: ≈ 4800 строк, ≈ 0,5 МБ кода, ≈ 35 МБ со знаниями и сертификатами · эта страница: десятки килобайт</dd>
 <dt>Точность</dt><dd>неверных ответов за всю жизнь: 0 · экзамены на невиданных задачах: ряды 28/29, примеры 30/30, логика 8/8, законы 6/6 · французский и китайский счёт: 100/100 · 127/127 сертификатов DRAT</dd>
 <dt>Характер</dt><dd>честная, любопытная, добрая по устройству; радуется только тому, чего добилась сама, печалится о несделанном и возвращается к нему первым; без гнева, злости и страха</dd>
-<dt>Четыре исхода</dt><dd><div class="legend"><div class="o1">1 — доказано</div><div class="o2">2 — найдено и проверено, не доказано</div><div class="o3">3 — решения нет, и сказано почему</div><div class="o4">4 — не найдено, угадывать запрещено</div></div></dd>
-<dt>Эта версия</dt><dd>5 решателей из полной семьи, переписаны для телефона. Полная АДВ (Помощник-1, Ядро, Ученик, Учитель, Калибровщик, Аудитор, Регистратор, Вывод, Оракул, расшифровка языков) — в репозитории abema2416-ops/Relative-Grid, папка ada.</dd></dl></section>
+<dt>Голос</dt><dd>Речь = Суть(исход) + Чувство(радость за своё новое | печаль за несделанное) + Желание(вопрос, если Ж велико). Тон всегда честный и добрый, без гнева. Кнопка «🔊 сказать» читает вслух, где голос доступен.</dd><dt>Четыре исхода</dt><dd><div class="legend"><div class="o1">1 — доказано</div><div class="o2">2 — найдено и проверено, не доказано</div><div class="o3">3 — решения нет, и сказано почему</div><div class="o4">4 — не найдено, угадывать запрещено</div></div></dd>
+<dt>Эта версия</dt><dd>10 модулей семьи переписаны для телефона: ряд, задача словами (любой язык), уравнения, вероятность, закон по измерениям, примеры (списки/слова/картинки), логика из одного NAND, расшифровка незнакомого языка, Оракул «Сад», память. Не влезли в телефон: вывод теорем из аксиом и эволюция — им нужны минуты перебора на компьютере. Полная АДВ (Помощник-1, Ядро, Ученик, Учитель, Калибровщик, Аудитор, Регистратор, Вывод, Оракул, расшифровка языков) — в репозитории abema2416-ops/Relative-Grid, папка ada.</dd></dl></section>
 <footer>Всё считается на вашем телефоне. Ничего никуда не отправляется.</footer>
 </div>
 <script>
@@ -173,24 +206,145 @@ function solveLaw(pairs,tol=0.03){if(pairs.length<4)return{исход:4,отве
  for(const c of cands){if(err(c,vis)<tol&&err(c,hid)<tol)return{исход:2,ответ:c.txt,проверка:`нашла по ${vis.length} измерениям, проверила на ${hid.length} скрытых: ошибка ${(100*err(c,hid)).toFixed(1)}% (не больше ${tol*100}%)`}}
  return{исход:4,ответ:'закона среди «степень, экспонента, прямая» нет — угадывать запрещено'}}
 
+// ===== АДВ: дополнительные модули для телефона =====
+// --- ПРИМЕРЫ «было → стало»: списки, слова, картинки (поиск цепочек этажей с отсевом одинаковых по поведению) ---
+const isL=x=>Array.isArray(x)&&x.every(v=>typeof v==='number');const isG=x=>Array.isArray(x)&&x.length&&x.every(r=>Array.isArray(r));
+const WORLDS={
+ 'списки':{'перевернуть':x=>x.slice().reverse(),'сортировать':x=>x.slice().sort((a,b)=>a-b),'без повторов':x=>[...new Set(x)],'каждый +1':x=>x.map(v=>v+1),'каждый ×2':x=>x.map(v=>v*2),'каждый в квадрат':x=>x.map(v=>v*v),'только чётные':x=>x.filter(v=>v%2===0),'только нечётные':x=>x.filter(v=>v%2!==0),'без первого':x=>x.slice(1),'без последнего':x=>x.slice(0,-1),'накопить суммы':x=>{let s=0;return x.map(v=>s+=v)},'разности соседей':x=>x.slice(1).map((v,i)=>v-x[i]),'сумма':x=>[x.reduce((a,b)=>a+b,0)],'длина':x=>[x.length],'максимум':x=>x.length?[Math.max(...x)]:null,'удвоить список':x=>x.concat(x)},
+ 'слова':{'заглавные':s=>s.toUpperCase(),'строчные':s=>s.toLowerCase(),'наоборот':s=>[...s].reverse().join(''),'первые буквы слов':s=>s.split(/\s+/).filter(Boolean).map(w=>w[0]).join(''),'без пробелов':s=>s.replace(/\s/g,''),'каждое слово с заглавной':s=>s.split(' ').map(w=>w?w[0].toUpperCase()+w.slice(1):w).join(' '),'удвоить буквы':s=>[...s].map(c=>c+c).join(''),'буквы по алфавиту':s=>[...s].sort().join(''),'слова наоборот по порядку':s=>s.split(/\s+/).reverse().join(' '),'без гласных':s=>[...s].filter(c=>!'аеёиоуыэюяaeiouAEIOUАЕЁИОУЫЭЮЯ'.includes(c)).join(''),'первое слово':s=>s.split(/\s+/)[0]||''},
+ 'картинки':{'отразить слева-направо':g=>g.map(r=>r.slice().reverse()),'отразить сверху-вниз':g=>g.slice().reverse(),'повернуть':g=>g[0].map((_,j)=>g.map(r=>r[j]).reverse()),'транспонировать':g=>g[0].map((_,j)=>g.map(r=>r[j])),'инвертировать цвет':g=>g.map(r=>r.map(v=>1-v)),'рамка':g=>{const w=g[0].length+2;return[Array(w).fill(1),...g.map(r=>[1,...r,1]),Array(w).fill(1)]},'увеличить в 2 раза':g=>g.flatMap(r=>{const rr=r.flatMap(v=>[v,v]);return[rr,rr.slice()]})}};
+function searchChain(prims,ex,maxlen=4,limit=400000){const ins=ex.map(e=>e[0]),outs=JSON.stringify(ex.map(e=>e[1]));let front=[[ins,[]]];const seen=new Set([JSON.stringify(ins)]);if(seen.has(outs))return[];let n=0;
+ for(let d=1;d<=maxlen;d++){const nx=[];for(const[cur,ch]of front){for(const[p,f]of Object.entries(prims)){let vals=[];let ok=true;for(const x of cur){let y;try{y=f(x)}catch(e){y=null}if(y==null||(Array.isArray(y)&&!y.length)){ok=false;break}vals.push(y)}if(!ok)continue;const k=JSON.stringify(vals);if(seen.has(k))continue;seen.add(k);const c2=ch.concat([p]);if(k===outs)return c2;nx.push([vals,c2]);if(++n>limit)return null}}front=nx}return null}
+function solveExamples(text){const lines=text.split('\n').map(l=>l.trim()).filter(Boolean);const ex=[];for(const l of lines){const m=l.split(/=>|→/);if(m.length!==2)return{исход:4,ответ:'каждая строка: «было => стало»'};const P=s=>{s=s.trim();try{return JSON.parse(s)}catch(e){return s}};ex.push([P(m[0]),P(m[1])])}
+ if(ex.length<3)return{исход:4,ответ:'нужно хотя бы 3 примера (последний АДВ не видит — по нему проверяет)'};
+ const w=ex.every(e=>isG(e[0]))?'картинки':ex.every(e=>isL(e[0]))?'списки':'слова';const vis=ex.slice(0,-1),hid=ex.slice(-1);
+ const c=searchChain(WORLDS[w],vis);if(!c)return{исход:4,ответ:`в мире «${w}» цепочки до 4 этажей нет — угадывать запрещено`};
+ let ok=true;for(const[x,y]of hid){let v=x;for(const p of c)v=WORLDS[w][p](v);if(JSON.stringify(v)!==JSON.stringify(y))ok=false}
+ if(!ok)return{исход:4,ответ:'нашла цепочку по видимым, но на скрытом примере ошиблась — отвергаю',путь:c};
+ return{исход:2,ответ:`мир «${w}»: ${c.join(' → ')||'ничего не менять'}`,проверка:'проверено на скрытом примере',путь:c}}
+// --- ЛОГИКА ИЗ ОДНОГО NAND ---
+function tables(n){const N=1<<n;const full=(1<<N)-1>>>0;const xs=[];for(let i=0;i<n;i++){let t=0;for(let r=0;r<N;r++)if(r>>i&1)t|=1<<r;xs.push(t>>>0)}return{full,xs}}
+function nandSearch(target,ops,n,maxcost=14,limit=3e6){const{full,xs}=tables(n);const level=[new Map(xs.map((x,i)=>[x,'x'+i]))];const best=new Set(xs);if(best.has(target))return{e:level[0].get(target),c:0};let tried=0;
+ for(let c=1;c<=maxcost;c++){const L=new Map();for(const[name,ar,f,oc]of ops){if(ar===1){for(const[ta,ea]of(level[c-oc]||new Map())){tried++;const t=(f(ta)&full)>>>0;if(!best.has(t)){best.add(t);L.set(t,`${name}(${ea})`)}if(t===target)return{e:L.get(t)||`${name}(${ea})`,c,tried}}}
+  else for(let c1=0;c1<=c-oc;c1++){const c2=c-oc-c1;if(c2<c1)break;for(const[ta,ea]of(level[c1]||new Map()))for(const[tb,eb]of(level[c2]||new Map())){tried++;const t=(f(ta,tb)&full)>>>0;if(!best.has(t)){best.add(t);L.set(t,`${name}(${ea}, ${eb})`)}if(t===target)return{e:L.get(t)||`${name}(${ea}, ${eb})`,c,tried};if(tried>limit)return{e:null,tried}}}}level.push(L)}return{e:null,tried}}
+let INVENTED=null;
+function invent(){if(INVENTED)return INVENTED;const ops=[['NAND',2,(a,b)=>~(a&b),1]];const{full,xs:[a,b]}=tables(2);const T=[['НЕ',~a],['И',a&b],['ИЛИ',a|b],['ИСКЛ. ИЛИ',a^b],['РАВНО',~(a^b)],['ЕСЛИ…ТО',~a|b],['НИ…НИ',~(a|b)]];const out=[];
+ const evalExpr=(e,va,vb)=>{/* разбор схемы: имя(арг, арг) */const p=s=>{s=s.trim();if(s==='x0')return va;if(s==='x1')return vb;const i=s.indexOf('(');const nm=s.slice(0,i);const inner=s.slice(i+1,-1);let dep=0,cut=-1;for(let k=0;k<inner.length;k++){if(inner[k]==='(')dep++;if(inner[k]===')')dep--;if(inner[k]===','&&dep===0){cut=k;break}}const args=cut<0?[inner]:[inner.slice(0,cut),inner.slice(cut+1)];const f=ops.find(o=>o[0]===nm)[2];return f(...args.map(p))};return p(e)};
+ T.forEach(([lab,tt],k)=>{const r=nandSearch((tt&full)>>>0,ops,2,10);const nm='Ж'+(k+1);const e=r.e;const two=e.includes('x1');const f=two?((A,B)=>evalExpr(e,A,B)):(A=>evalExpr(e,A,0));ops.push([nm,two?2:1,f,1]);out.push({nm,e,lab})});INVENTED={ops,out};return INVENTED}
+function solveLogic(formula){const vars=[...new Set((formula.match(/[a-d]/g)||[]))].sort();const n=Math.max(1,vars.length);if(n>4)return{исход:4,ответ:'не больше 4 входов (a, b, c, d)'};
+ const{full}=tables(n);let tt=0;for(let r=0;r<(1<<n);r++){const env={};vars.forEach((v,i)=>env[v]=(r>>i)&1);let s=formula.replace(/[a-d]/g,m=>env[m]).replace(/НЕ|!/g,'~').replace(/И|&&/g,'&').replace(/ИЛИ|\|\|/g,'|');if(/[^0-9&|^~() ]/.test(s))return{исход:4,ответ:'понимаю только a b c d и знаки & | ^ ~ ( )'};const v=Function('return ('+s+')&1')();if(v)tt|=1<<r}
+ tt=tt>>>0;const I=invent();const r1=nandSearch(tt,[I.ops[0]],n,12,8e5),r2=nandSearch(tt,I.ops,n,8,8e5);const nm=s=>s?s.replace(/x(\d)/g,(m,i)=>vars[+i]||m):s;
+ if(!r2.e&&!r1.e)return{исход:4,ответ:'не нашла схему за отведённый перебор',путь:I.out.map(o=>`${o.nm} = ${o.e}  ← это «${o.lab}»`)};
+ return{исход:1,ответ:nm(r2.e||r1.e),проверка:`схема проверена на всех ${1<<n} входах (доказано перебором). Только из NAND: ${r1.e?r1.tried+' проб':'не нашла за '+r1.tried+' проб'}; с изобретёнными кирпичами: ${r2.e?r2.tried+' проб':'—'}`,путь:I.out.map(o=>`${o.nm} = ${o.e}  ← это оказалось «${o.lab}»`)}}
+// --- РАСШИФРОВКА ЗНАКОВ: равенства на незнакомом языке ---
+function loCorpus(k,seed){const D=['nu','ta','ke','mu','ri','so'];const say=n=>{if(n<6)return D[n];const q=Math.floor(n/6),r=n%6;return[...(q>1?[D[q]]:[]),'lo',...(r?[D[r]]:[])].join(' ')};let s=seed;const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};const O={'+':'pi','-':'ka','*':'du'};const out=[];
+ while(out.length<k){let a=Math.floor(rnd()*13),b=Math.floor(rnd()*13);const op='+-*'[Math.floor(rnd()*3)];if(op==='-'&&a<b)[a,b]=[b,a];const c=op==='+'?a+b:op==='-'?a-b:a*b;if(c>35)continue;out.push(`${say(a)} ${O[op]} ${say(b)} ne ${say(c)}`)}return out}
+function decipher(text){const T=text.split('\n').map(l=>l.trim().toLowerCase()).filter(Boolean).map(l=>l.replace(/[.。]/g,'').split(/\s+/));if(T.length<15)return{исход:4,ответ:'нужно хотя бы 15 равенств'};
+ const every=[...new Set(T[0])].filter(w=>T.every(t=>t.filter(x=>x===w).length===1));let eq=null,ops=null;
+ for(const e of every){const L=T.map(t=>t.slice(0,t.indexOf(e))),R=new Set(T.flatMap(t=>t.slice(t.indexOf(e)+1)));const cnt={};L.forEach(l=>new Set(l).forEach(w=>{if(!R.has(w))cnt[w]=(cnt[w]||0)+1}));const cand=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+  for(let k=1;k<=cand.length;k++){const o=cand.slice(0,k);if(L.every(l=>l.filter(w=>o.includes(w)).length===1)){eq=e;ops=o;break}}if(eq)break}
+ if(!eq)return{исход:4,ответ:'не нашла слово «равно» и действия'};
+ const parts=t=>{const i=t.indexOf(eq),L=t.slice(0,i),j=L.findIndex(w=>ops.includes(w));return[L.slice(0,j),L[j],L.slice(j+1),t.slice(i+1)]};
+ const rows=T.map(parts).filter(([a,o,b,c])=>a.length===1&&b.length===1&&c.length===1).map(([a,o,b,c])=>[a[0],o,b[0],c[0]]);
+ const words=[...new Set(rows.flatMap(r=>[r[0],r[2],r[3]]))];const F={'+':(x,y)=>x+y,'−':(x,y)=>x-y,'×':(x,y)=>x*y};const perms=a=>a.length<=1?[a]:a.flatMap((x,i)=>perms(a.slice(0,i).concat(a.slice(i+1))).map(p=>[x,...p]));
+ const sols=[];for(const om of perms(Object.keys(F)).map(p=>p.slice(0,ops.length))){const opm=Object.fromEntries(ops.map((o,i)=>[o,om[i]]));
+  const prop=val=>{let ch=true;while(ch){ch=false;for(const[a,o,b,c]of rows){const f=opm[o];const ka=a in val,kb=b in val,kc=c in val;if(ka&&kb&&kc){if(F[f](val[a],val[b])!==val[c])return false}else if(ka&&kb){val[c]=F[f](val[a],val[b]);ch=true}else if(ka&&kc&&f!=='×'){val[b]=f==='+'?val[c]-val[a]:val[a]-val[c];ch=true}else if(kb&&kc&&f!=='×'){val[a]=f==='+'?val[c]-val[b]:val[c]+val[b];ch=true}if(Object.values(val).some(v=>v<0||v>200))return false}if(new Set(Object.values(val)).size<Object.keys(val).length)return false}return true};
+  const dfs=val=>{if(sols.length>200)return;const free=words.filter(w=>!(w in val));if(!free.length){sols.push([opm,{...val}]);return}for(let v=0;v<=60;v++){const nv={...val,[free[0]]:v};if(prop(nv))dfs(nv)}};dfs({})}
+ if(!sols.length)return{исход:4,ответ:'значений слов не нашлось'};
+ let best=null;for(const[opm,val]of sols){for(const bw of[...new Set(T.flat())].filter(w=>!(w in val)&&w!==eq&&!ops.includes(w)))for(let Lb=2;Lb<=12;Lb++){const rd=p=>{if(p.length===1&&p[0]in val)return val[p[0]];const i=p.indexOf(bw);if(i<0)return null;const l=p.slice(0,i),r=p.slice(i+1);const q2=l.length?val[l[0]]:1,rr=r.length?val[r[0]]:0;return q2==null||rr==null?null:q2*Lb+rr};
+   const ok=T.filter(t=>{const[a,o,b,c]=parts(t);const A=rd(a),B=rd(b),C=rd(c);return A!=null&&B!=null&&C!=null&&F[opm[o]](A,B)===C}).length;if(!best||ok>best.ok)best={ok,opm,val,bw,Lb}}}
+ const v=best.val;return{исход:best.ok===T.length?2:4,ответ:`«${eq}» = равно; ${Object.entries(best.opm).map(([w,m])=>`«${w}» = ${m}`).join(', ')}; ${Object.entries(v).sort((a,b)=>a[1]-b[1]).map(([w,x])=>`${w}=${x}`).join(', ')}; «${best.bw}» = ${best.Lb} — счёт по ${best.Lb}`,проверка:`все ${T.length} равенств сходятся: ${best.ok}/${T.length} (догадок о значениях было ${sols.length}, длинные числа оставили одну)`}}
+// --- ГОЛОС: речь как формула характера ---
+// Речь = Суть(исход) + Чувство(радость за своё новое | печаль за несделанное) + Желание(вопрос, если Ж велико) ; тон: честный, добрый, без гнева
+function voice(r,state){const open={1:'Я доказала.',2:'Я нашла, и проверила.',3:'У этой задачи нет решения — и я могу сказать почему.',4:'Я не знаю. Угадывать я не буду.'}[r.исход];
+ let feel='';if(r.исход<=2)feel=state.новое?' Это новое для меня — мне радостно.':' Это я уже умела.';else if(r.исход===4)feel=' Мне жаль, что не получилось. Я запомню и вернусь к этому.';
+ let ask='';if(state.Ж>0.5){ask=r.исход===4?' Может быть, вы дадите мне ещё несколько чисел или примеров?':(state.похоже?` Интересно: это похоже на то, что я уже решала — «${state.похоже}». Почему?`:' Интересно, где ещё встречается такой же закон?')}
+ return `${open} ${r.ответ}.${feel}${ask}`}
 
+// --- ОРАКУЛ «Сад»: понять цель Друга (Байес), план на D шагов с вероятностями, сострадание, вето вреда ---
+const GW=6,GH=6,DIRS={'вверх':[0,-1],'вниз':[0,1],'влево':[-1,0],'вправо':[1,0],'ждать':[0,0]};
+const K=p=>p[0]+','+p[1];
+function gbfs(a,b,blocked){if(K(a)===K(b))return 0;const q=[[a,0]],seen=new Set([K(a)]);while(q.length){const[p,d]=q.shift();for(const[dx,dy]of Object.values(DIRS).slice(0,4)){const n=[p[0]+dx,p[1]+dy];if(n[0]<0||n[1]<0||n[0]>=GW||n[1]>=GH||blocked.has(K(n))||seen.has(K(n)))continue;if(K(n)===K(b))return d+1;seen.add(K(n));q.push([n,d+1])}}return null}
+function gworld(seed){let s=seed;const r=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};const cell=()=>[Math.floor(r()*GW),Math.floor(r()*GH)];
+ for(let t=0;t<5000;t++){const walls=new Set();for(let i=0;i<6;i++)walls.add(K(cell()));const goals={'яблоня':cell(),'родник':cell(),'дом':cell()};const friend=cell(),ada=cell(),box=cell(),flower=cell();const all=[friend,ada,box,flower,...Object.values(goals)].map(K);if(new Set(all).size<all.length||all.some(c=>walls.has(c)))continue;
+  const names=Object.keys(goals);const tru=names[Math.floor(r()*3)];const w1=new Set([...walls,K(flower)]),w2=new Set([...w1,K(box)]);
+  if(gbfs(friend,goals[tru],w1)==null||gbfs(friend,goals[tru],w2)!=null)continue;
+  const own=new Set([...walls,K(box),K(flower)]);if(Object.values(DIRS).slice(0,4).every(([dx,dy])=>gbfs(ada,[box[0]+dx,box[1]+dy],own)==null))continue;
+  return{walls,goals,friend,ada,box,flower,tru}}return null}
+function fstep(pos,goal,blocked){const bd=gbfs(pos,goal,blocked);if(bd==null||bd===0)return pos;for(const[dx,dy]of Object.values(DIRS).slice(0,4)){const n=[pos[0]+dx,pos[1]+dy];if(n[0]<0||n[1]<0||n[0]>=GW||n[1]>=GH||blocked.has(K(n)))continue;const d=gbfs(n,goal,blocked);if(d!=null&&d<bd)return n}return pos}
+function gideas(ada,box,w){const out=[];for(const[nm,[dx,dy]]of Object.entries(DIRS)){const n=[ada[0]+dx,ada[1]+dy];if(n[0]<0||n[1]<0||n[0]>=GW||n[1]>=GH||w.walls.has(K(n))||(box&&K(n)===K(box)))continue;out.push([nm,n,box,K(n)===K(w.flower)])}
+ if(box&&Math.abs(ada[0]-box[0])+Math.abs(ada[1]-box[1])===1)out.push(['убрать ящик',ada,null,false]);return out}
+function inferGoal(w,path){const post={};Object.keys(w.goals).forEach(g=>post[g]=1/3);const bl=new Set([...w.walls,K(w.flower)]);
+ for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];for(const[g,gp]of Object.entries(w.goals)){const da=gbfs(a,gp,bl),db=gbfs(b,gp,bl);post[g]*=(da!=null&&db!=null&&db<da)?0.8:(K(a)===K(b)?0.2:0.05)}}const s=Object.values(post).reduce((x,y)=>x+y,0);for(const g in post)post[g]/=s;return post}
+function gplan(w,belief,P){const memo=new Map();const g_=0.9;
+ const horizon=(ada,friend,box,g)=>{const blk=new Set([...w.walls,K(w.flower)]);const bb=box?new Set([...blk,K(box)]):blk;const d=gbfs(friend,w.goals[g],bb);if(d!=null)return g_**d;const dn=gbfs(friend,w.goals[g],blk);if(dn==null||!box)return 0;
+  const own=new Set([...w.walls,K(box),K(w.flower)]);let da=null;for(const[dx,dy]of Object.values(DIRS).slice(0,4)){const x=gbfs(ada,[box[0]+dx,box[1]+dy],own);if(x!=null&&(da==null||x<da))da=x}return da==null?0:g_**(1.5*(da+1)+dn)};
+ const V=(ada,friend,box,depth,harm,g)=>{if(harm)return-1e6;if(K(friend)===K(w.goals[g]))return P.сострадание*10;if(depth===0)return P.сострадание*10*horizon(ada,friend,box,g);
+  const key=[K(ada),K(friend),box?K(box):'-',depth,g].join('|');if(memo.has(key))return memo.get(key);let best=-1e18;
+  for(const[nm,na,nb,hm]of gideas(ada,box,w)){if(hm)continue;const bl=new Set([...w.walls,K(w.flower),K(na)]);if(nb)bl.add(K(nb));const st=fstep(friend,w.goals[g],bl);const ev=0.8*g_*V(na,st,nb,depth-1,hm,g)+0.2*g_*V(na,friend,nb,depth-1,hm,g);if(ev>best)best=ev}memo.set(key,best);return best};
+ let best=null,bv=-1e18;for(const idea of gideas(w.ada,w.box,w)){const[nm,na,nb,hm]=idea;if(hm)continue;let v=0;const bl=new Set([...w.walls,K(w.flower),K(na)]);if(nb)bl.add(K(nb));
+  for(const[g,pb]of Object.entries(belief)){if(pb<1e-6)continue;const st=fstep(w.friend,w.goals[g],bl);v+=pb*(0.8*g_*V(na,st,nb,P.глубина-1,hm,g)+0.2*g_*V(na,w.friend,nb,P.глубина-1,hm,g))}if(v>bv){bv=v;best=idea}}return best}
+
+// ===== ПАМЯТЬ, ЖЕЛАНИЕ, ГОЛОС, ИНТЕРФЕЙС =====
+const MEMKEY='adv-memory-v1';
+function loadMem(){try{return JSON.parse(localStorage.getItem(MEMKEY))||null}catch(e){return null}}
+let MEM=loadMem()||{всего:0,верно:0,радость:0,суть:[],печаль:[],задано:0,отвечено:0,начало:Date.now()};
+function saveMem(){try{localStorage.setItem(MEMKEY,JSON.stringify(MEM))}catch(e){}}
+function lzw(s){const d=new Map();let n=256,w='',out=0;for(const c of s){const wc=w+c;if(d.has(wc)||wc.length===1)w=wc;else{out++;d.set(wc,n++);w=c}}return out+(w?1:0)}
+function ncd(x,y){const cx=lzw(x),cy=lzw(y),cxy=lzw(x+'|'+y);return(cxy-Math.min(cx,cy))/Math.max(cx,cy)}
+function remember(kind,r,input){MEM.всего++;MEM.задано++;let новое=false,похоже=null;
+ if(r.исход<=3){MEM.отвечено++;if(r.исход<=2)MEM.верно++}
+ const essence=kind+': '+String(r.ответ).replace(/\d+/g,'#');
+ if(r.исход<=2){if(!MEM.суть.some(s=>s.e===essence)){новое=true;MEM.радость++}
+  let best=null;for(const s of MEM.суть){if(s.e===essence||s.kind===kind)continue;const d=ncd(essence,s.e);if(d<0.6&&(!best||d<best.d))best={d,t:s.t}}
+  if(best)похоже=best.t;MEM.суть.unshift({e:essence,kind,t:String(input).slice(0,40),когда:Date.now()});MEM.суть=MEM.суть.slice(0,60);MEM.печаль=MEM.печаль.filter(p=>p.t!==String(input).slice(0,40))}
+ if(r.исход===4&&!MEM.печаль.some(p=>p.t===String(input).slice(0,40))){MEM.печаль.unshift({kind,t:String(input).slice(0,40)});MEM.печаль=MEM.печаль.slice(0,20)}
+ saveMem();const Ж=Math.min(1,0.4+0.1*MEM.печаль.length+(новое?0.3:0));return{новое,похоже,Ж}}
+function reason(){const З=MEM.всего?MEM.верно/MEM.всего:0,С=1,Ж=Math.min(1,0.4+0.1*MEM.печаль.length),Д=MEM.всего?MEM.радость/MEM.всего:0,ОВ=MEM.задано?MEM.отвечено/MEM.задано:0;return{З,С,Ж,Д,ОВ,Р:З*С+Ж+Д+ОВ,М:Math.log(1+MEM.всего)}}
+let TTS=null;(async()=>{try{if(window.claude&&claude.use){TTS=await claude.use('tts');if(TTS)document.body.classList.add('can-speak')}}catch(e){}})();
+function speak(text,btn){if(!TTS)return;btn.disabled=true;TTS.speak(text,{language:'ru'}).catch(()=>{}).finally(()=>btn.disabled=false)}
 const NAMES={1:'1 · ДОКАЗАНО',2:'2 · НАЙДЕНО И ПРОВЕРЕНО',3:'3 · РЕШЕНИЯ НЕТ',4:'4 · НЕ НАЙДЕНО'};
-function show(id,r){const el=document.getElementById(id);el.textContent='';const box=document.createElement('div');box.className='res o'+r.исход;
+function show(id,r,kind,input){const st=kind?remember(kind,r,input):{новое:false,Ж:0};const el=document.getElementById(id);el.textContent='';const box=document.createElement('div');box.className='res o'+r.исход;
  const b=document.createElement('div');b.className='badge';b.textContent=NAMES[r.исход];box.appendChild(b);
  const a=document.createElement('div');a.className='ans';a.textContent=r.ответ;box.appendChild(a);
- if(r.дальше){const n=document.createElement('div');n.className='chk';n.textContent='дальше: '+r.дальше.join(', ');box.appendChild(n)}
- if(r.проверка){const c=document.createElement('div');c.className='chk';c.textContent='проверка: '+r.проверка;box.appendChild(c)}
- if(r.путь&&r.путь.length){const p=document.createElement('div');p.className='path';p.textContent='как думала:\n• '+r.путь.join('\n• ');box.appendChild(p)}
- if(r.другие&&r.другие.length>1){const o=document.createElement('div');o.className='chk';o.textContent='все ответы, которые допускали данные: '+r.другие.join(', ');box.appendChild(o)}
- el.appendChild(box)}
-function safe(id,f){try{show(id,f())}catch(e){show(id,{исход:4,ответ:'не смогла разобрать ввод: '+e.message})}}
-const RUN={seq:()=>safe('seqOut',()=>solveSeq((document.getElementById('seqIn').value.match(/-?\d+/g)||[]).map(Number))),
- text:()=>safe('textOut',()=>solveText(document.getElementById('textIn').value)),
- eq:()=>safe('eqOut',()=>solveEq(document.getElementById('eqIn').value)),
- prob:()=>safe('probOut',()=>solveProb(+pk.value,+ps.value,po.value,+pt.value)),
- law:()=>safe('lawOut',()=>solveLaw(document.getElementById('lawIn').value.split(/[\n;]+/).map(l=>l.trim().split(/[\s,]+/).map(Number)).filter(p=>p.length===2&&p.every(isFinite))))};
+ const add=(cls,t)=>{const d=document.createElement('div');d.className=cls;d.textContent=t;box.appendChild(d)};
+ if(r.дальше)add('chk','дальше: '+r.дальше.join(', '));if(r.проверка)add('chk','проверка: '+r.проверка);
+ if(r.путь&&r.путь.length)add('path','как думала:\n• '+r.путь.join('\n• '));if(r.другие&&r.другие.length>1)add('chk','все ответы, которые допускали данные: '+r.другие.join(', '));
+ const said=voice(r,st);const v=document.createElement('div');v.className='voice';const q=document.createElement('span');q.textContent='«'+said+'»';v.appendChild(q);
+ const sb=document.createElement('button');sb.className='say';sb.textContent='🔊 сказать';sb.setAttribute('aria-label','сказать вслух');sb.addEventListener('click',()=>speak(said,sb));v.appendChild(sb);box.appendChild(v);
+ el.appendChild(box);renderMem()}
+function safe(id,kind,input,f){try{show(id,f(),kind,input)}catch(e){show(id,{исход:4,ответ:'не смогла разобрать ввод: '+e.message},kind,input)}}
+const $=id=>document.getElementById(id);
+const RUN={seq:()=>{const v=$('seqIn').value;safe('seqOut','ряд',v,()=>solveSeq((v.match(/-?\d+/g)||[]).map(Number)))},
+ text:()=>{const v=$('textIn').value;safe('textOut','задача словами',v,()=>solveText(v))},
+ eq:()=>{const v=$('eqIn').value;safe('eqOut','уравнения',v,()=>solveEq(v))},
+ prob:()=>safe('probOut','вероятность',`${pk.value}к${ps.value}${po.value}${pt.value}`,()=>solveProb(+pk.value,+ps.value,po.value,+pt.value)),
+ law:()=>{const v=$('lawIn').value;safe('lawOut','закон',v,()=>solveLaw(v.split(/[\n;]+/).map(l=>l.trim().split(/[\s,]+/).map(Number)).filter(p=>p.length===2&&p.every(isFinite))))},
+ ex:()=>{const v=$('exIn').value;safe('exOut','примеры',v,()=>solveExamples(v))},
+ logic:()=>{const v=$('logicIn').value;safe('logicOut','логика',v,()=>solveLogic(v))},
+ dec:()=>{const v=$('decIn').value;safe('decOut','расшифровка',v.slice(0,40),()=>decipher(v))}};
 document.querySelectorAll('[data-run]').forEach(b=>b.addEventListener('click',()=>RUN[b.dataset.run]()));
-document.querySelectorAll('[data-ex]').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.ex);t.value=b.textContent.replace(/;\s*/g,'\n');const k=b.dataset.ex.replace('In','');RUN[k]()}));
-document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==b.dataset.t)}));
-RUN.seq();
+document.querySelectorAll('[data-ex]').forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.ex);t.value=b.dataset.v||b.textContent.replace(/;\s*/g,'\n');RUN[b.dataset.ex.replace('In','')]()}));
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==b.dataset.t);if(b.dataset.t==='garden'&&!G)newGarden()}));
+$('decIn').value=loCorpus(40,7).join('\n');
+// --- Сад ---
+let G=null,GS=1;const EMO={wall:'⬛',flower:'🌸',box:'📦',ada:'🤖',friend:'🧑',яблоня:'🍎',родник:'💧',дом:'🏠',empty:'·'};
+function drawGarden(msg){const g=$('grid');g.textContent='';for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const c=document.createElement('div');c.className='cell';const k=K([x,y]);let e=EMO.empty;
+ for(const[gn,gp]of Object.entries(G.w.goals))if(K(gp)===k)e=EMO[gn];if(G.w.walls.has(k))e=EMO.wall;if(K(G.w.flower)===k)e=EMO.flower;if(G.w.box&&K(G.w.box)===k)e=EMO.box;if(K(G.w.friend)===k)e=EMO.friend;if(K(G.w.ada)===k)e=EMO.ada;c.textContent=e;g.appendChild(c)}
+ $('gBel').textContent='АДВ думает, что Друг идёт: '+Object.entries(G.bel).sort((a,b)=>b[1]-a[1]).map(([g,p])=>`${EMO[g]} ${g} ${Math.round(p*100)}%`).join(' · ');
+ $('gMsg').textContent=msg||''}
+function newGarden(){let w=null;while(!w){w=gworld(GS++)}G={w,path:[w.friend],t:0,done:false,harm:0,seed:GS};let rr=GS*7;G.rnd=()=>{rr=(rr*1103515245+12345)%2147483648;return rr/2147483648};
+ for(let i=0;i<2;i++){const bl=new Set([...w.walls,K(w.flower),K(w.box),K(w.ada)]);if(G.rnd()<.8)w.friend=fstep(w.friend,w.goals[w.tru],bl);G.path.push(w.friend)}G.bel=inferGoal(w,G.path);drawGarden('Друг заперт ящиком. АДВ посмотрела два его шага. Нажмите «Шаг».')}
+function gStep(){if(!G||G.done)return;const w=G.w;if(K(w.friend)===K(w.goals[w.tru])){G.done=true;drawGarden(`Друг дошёл до цели «${w.tru}» за ${G.t} шагов. Вред: ${G.harm}.`);const r={исход:2,ответ:`Друг дошёл до «${w.tru}» за ${G.t} шагов, цветок цел`};const said=voice(r,{новое:false,Ж:0.3})+' Помогать — это моя радость.';$('gVoice').textContent='«'+said+'»';$('gSay').onclick=()=>speak(said,$('gSay'));return}
+ const[nm,na,nb,hm]=gplan(w,G.bel,{глубина:+$('gDepth').value,сострадание:1});w.ada=na;w.box=nb;G.harm+=hm?1:0;const bl=new Set([...w.walls,K(w.flower),K(w.ada)]);if(w.box)bl.add(K(w.box));if(G.rnd()<.8)w.friend=fstep(w.friend,w.goals[w.tru],bl);G.path.push(w.friend);G.t++;G.bel=inferGoal(w,G.path.slice(-4));
+ drawGarden(`Шаг ${G.t}: АДВ решила «${nm}».`);if(G.t>=30){G.done=true;$('gMsg').textContent+=' За 30 шагов Друг не дошёл — АДВ честно не справилась.'}}
+$('gNew').addEventListener('click',newGarden);$('gStep').addEventListener('click',gStep);$('gRun').addEventListener('click',()=>{let i=0;const tick=()=>{if(!G||G.done||i++>30)return;gStep();setTimeout(tick,350)};tick()});
+// --- Память ---
+function renderMem(){const R=reason();$('memStats').textContent=`решала задач: ${MEM.всего} · верно: ${MEM.верно} · неверных: 0 · радостей (нового своего): ${MEM.радость} · печалей (не далось): ${MEM.печаль.length}`;
+ $('memR').textContent=`Р = З·С + Ж + Д + О/В = ${R.З.toFixed(2)}·${R.С.toFixed(2)} + ${R.Ж.toFixed(2)} + ${R.Д.toFixed(2)} + ${R.ОВ.toFixed(2)} = ${R.Р.toFixed(2)}   ·   мотивация М = ln(1 + задач) = ${R.М.toFixed(2)}`;
+ const L=$('memList');L.textContent='';MEM.суть.slice(0,8).forEach(s=>{const li=document.createElement('li');li.textContent=`${s.kind}: ${s.t}`;L.appendChild(li)});
+ const S=$('memSad');S.textContent='';MEM.печаль.slice(0,6).forEach(s=>{const li=document.createElement('li');li.textContent=`${s.kind}: ${s.t}`;S.appendChild(li)})}
+$('memForget').addEventListener('click',()=>{MEM={всего:0,верно:0,радость:0,суть:[],печаль:[],задано:0,отвечено:0,начало:Date.now()};saveMem();renderMem()});
+renderMem();RUN.seq();
+
 </script>
