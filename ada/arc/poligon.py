@@ -421,3 +421,206 @@ def hyp_keep(pairs):
     return out
 
 IDEAS.append(hyp_keep); SAME.add(hyp_keep)
+
+# ======== КИРПИЧИ «МЕЖДУ ОБЪЕКТАМИ» ========
+def hyp_connect2(pairs):
+    """Линия от клетки цвета c1 до клетки цвета c2 по строке/столбцу; цвет линии выучен."""
+    out = []
+    cols = sorted(set().union(*[set(np.unique(a).tolist()) for a, _ in pairs]))
+    lcs = sorted(set().union(*[set(np.unique(b).tolist()) for _, b in pairs]))
+    for c1 in cols:
+        for c2 in cols:
+            if c1 == c2: continue
+            for lc in lcs:
+                def f(g, c1=c1, c2=c2, lc=lc):
+                    bg = bg_color(g)
+                    if c1 == bg or c2 == bg: return None
+                    H, W = g.shape; r = g.copy(); A1 = list(zip(*np.where(g == c1))); hit = False
+                    for (y, x) in A1:
+                        for dy, dx in ((0,1),(0,-1),(1,0),(-1,0)):
+                            a, b2 = y+dy, x+dx; path = []
+                            while 0 <= a < H and 0 <= b2 < W and g[a, b2] == bg: path.append((a, b2)); a += dy; b2 += dx
+                            if path and 0 <= a < H and 0 <= b2 < W and g[a, b2] == c2:
+                                hit = True
+                                for q in path: r[q] = lc
+                    return r if hit else None
+                out.append((f'линия от цвета {c1} до цвета {c2} цветом {lc}', f))
+    return out
+
+def hyp_attract(pairs):
+    """Объекты притягиваются к опоре (самому большому объекту или объекту цвета k) до касания."""
+    out = []
+    cols = sorted(set().union(*[set(np.unique(a).tolist()) for a, _ in pairs]))
+    for anchor in ['самый большой'] + [f'цвет {c}' for c in cols]:
+        def f(g, anchor=anchor):
+            bg = bg_color(g); H, W = g.shape; objs = objects(g, bg, True)
+            if len(objs) < 2: return None
+            if anchor == 'самый большой':
+                A_ = max(objs, key=lambda o: o['size']); anc = [A_]
+            else:
+                c = int(anchor.split()[-1]); anc = [o for o in objs if all(g[q] == c for q in o['cells'])]
+            if not anc: return None
+            ac = set(q for o in anc for q in o['cells'])
+            ys = [q[0] for q in ac]; xs = [q[1] for q in ac]; y0, y1, x0, x1 = min(ys), max(ys), min(xs), max(xs)
+            r = g.copy(); occ = set(ac); movers = [o for o in objs if not set(o['cells']) & ac]
+            for o in movers:
+                for q in o['cells']: r[q] = bg
+            for o in movers:
+                oy = [q[0] for q in o['cells']]; ox = [q[1] for q in o['cells']]
+                if max(oy) < y0: d = (1, 0)
+                elif min(oy) > y1: d = (-1, 0)
+                elif max(ox) < x0: d = (0, 1)
+                elif min(ox) > x1: d = (0, -1)
+                else: d = (0, 0)
+                k = 0; cells = o['cells']
+                if d != (0, 0):
+                    while all(0 <= y+(k+1)*d[0] < H and 0 <= x+(k+1)*d[1] < W and (y+(k+1)*d[0], x+(k+1)*d[1]) not in occ for y, x in cells): k += 1
+                for (y, x) in cells:
+                    r[y+k*d[0], x+k*d[1]] = g[y, x]; occ.add((y+k*d[0], x+k*d[1]))
+            return r
+        out.append((f'притянуть объекты к опоре ({anchor}) до касания', f))
+    return out
+
+def hyp_stamp2(pairs):
+    """Образец копируется на каждую клетку-метку так, что метка совпадает с клеткой образца того же цвета."""
+    def f(g):
+        bg = bg_color(g); objs = objects(g, bg, True)
+        big = [o for o in objs if o['size'] > 1]; marks = [o for o in objs if o['size'] == 1]
+        if not big or not marks: return None
+        T = max(big, key=lambda o: o['size']); S = T['sub']; ty = T['y']; tx = T['x']; r = g.copy(); done = False
+        for m in marks:
+            (y, x) = m['cells'][0]; c = g[y, x]
+            pos = list(zip(*np.where(S == c)))
+            if len(pos) != 1: continue
+            py, px = pos[0]
+            for a in range(S.shape[0]):
+                for b2 in range(S.shape[1]):
+                    Y, X = y-py+a, x-px+b2
+                    if S[a, b2] != bg and 0 <= Y < g.shape[0] and 0 <= X < g.shape[1]: r[Y, X] = S[a, b2]; done = True
+        return r if done else None
+    return [('скопировать образец на метки (метка = клетка образца того же цвета)', f)]
+
+def hyp_between(pairs):
+    """Залить промежуток между двумя объектами одного цвета, стоящими на одной строке или столбце."""
+    out = []
+    lcs = sorted(set().union(*[set(np.unique(b).tolist()) for _, b in pairs]))
+    for lc in lcs:
+        def f(g, lc=lc):
+            bg = bg_color(g); objs = objects(g, bg, True); r = g.copy(); hit = False
+            for i, A_ in enumerate(objs):
+                for B_ in objs[i+1:]:
+                    ay = [q[0] for q in A_['cells']]; ax = [q[1] for q in A_['cells']]; by = [q[0] for q in B_['cells']]; bx = [q[1] for q in B_['cells']]
+                    y0, y1 = max(min(ay), min(by)), min(max(ay), max(by)); x0, x1 = max(min(ax), min(bx)), min(max(ax), max(bx))
+                    if y0 <= y1 and (max(ax) < min(bx) or max(bx) < min(ax)):
+                        xa, xb = (max(ax)+1, min(bx)) if max(ax) < min(bx) else (max(bx)+1, min(ax))
+                        sub = r[y0:y1+1, xa:xb]; gs = g[y0:y1+1, xa:xb]
+                        if (gs == bg).all() and sub.size: sub[...] = lc; hit = True
+                    if x0 <= x1 and (max(ay) < min(by) or max(by) < min(ay)):
+                        ya, yb = (max(ay)+1, min(by)) if max(ay) < min(by) else (max(by)+1, min(ay))
+                        sub = r[ya:yb, x0:x1+1]; gs = g[ya:yb, x0:x1+1]
+                        if (gs == bg).all() and sub.size: sub[...] = lc; hit = True
+            return r if hit else None
+        out.append((f'залить промежуток между объектами цветом {lc}', f))
+    return out
+
+for _h in (hyp_connect2, hyp_attract, hyp_stamp2, hyp_between):
+    IDEAS.append(_h); SAME.add(_h)
+
+def hyp_local_sym(pairs):
+    """Каждый объект достраивается до симметричного (по горизонтали, вертикали, обеим, повороту)."""
+    out = []
+    for kind in ('H', 'V', 'HV', 'R4'):
+        for diag in (True, False):
+            def f(g, kind=kind, diag=diag):
+                bg = bg_color(g); r = g.copy(); hit = False
+                for o in objects(g, bg, diag):
+                    ys = [q[0] for q in o['cells']]; xs = [q[1] for q in o['cells']]
+                    y0, y1, x0, x1 = min(ys), max(ys), min(xs), max(xs)
+                    if kind == 'R4':
+                        s = max(y1-y0, x1-x0); cy, cx = (y0+y1)/2, (x0+x1)/2
+                    sub = r[y0:y1+1, x0:x1+1]
+                    for _ in range(2):
+                        cand = [sub[:, ::-1]] if kind == 'H' else [sub[::-1, :]] if kind == 'V' else [sub[:, ::-1], sub[::-1, :], sub[::-1, ::-1]] if kind == 'HV' else ([np.rot90(sub, 1), np.rot90(sub, 2), np.rot90(sub, 3)] if sub.shape[0] == sub.shape[1] else [])
+                        for m in cand:
+                            mask = (sub == bg) & (m != bg)
+                            if mask.any(): sub[mask] = m[mask]; hit = True
+                return r if hit else None
+            out.append((f'достроить каждый объект до симметрии {kind}' + ('' if diag else ' (без диагоналей)'), f))
+    return out
+
+def hyp_color_bbox(pairs):
+    """Для каждого цвета: залить прямоугольник, натянутый на все его клетки."""
+    def f(g):
+        bg = bg_color(g); r = g.copy(); hit = False
+        for c in np.unique(g):
+            if c == bg: continue
+            ys, xs = np.where(g == c)
+            if len(ys) < 2: continue
+            sub = r[ys.min():ys.max()+1, xs.min():xs.max()+1]; m = g[ys.min():ys.max()+1, xs.min():xs.max()+1] == bg
+            if m.any(): sub[m] = c; hit = True
+        return r if hit else None
+    return [('залить прямоугольник, натянутый на клетки каждого цвета', f)]
+
+def hyp_template_replace(pairs):
+    """Многоцветный образец заменяет каждый объект той же формы/размера."""
+    out = []
+    for by in ('форма', 'размер рамки'):
+        def f(g, by=by):
+            bg = bg_color(g); objs = objects(g, bg, True)
+            T = [o for o in objs if o['colors'] > 1]
+            if len(T) != 1: return None
+            T = T[0]; S = T['sub']; r = g.copy(); hit = False
+            for o in objs:
+                if o is T: continue
+                ok = o['sub'].shape == S.shape and (by == 'размер рамки' or ((o['sub'] != bg) == (S != bg)).all())
+                if not ok: continue
+                for a in range(S.shape[0]):
+                    for b2 in range(S.shape[1]):
+                        if S[a, b2] != bg: r[o['y']+a, o['x']+b2] = S[a, b2]
+                hit = True
+            return r if hit else None
+        out.append((f'заменить объекты образцом (совпадает {by})', f))
+        def f2(g, by=by):
+            r = f(g)
+            if r is None: return None
+            bg = bg_color(g); T = [o for o in objects(g, bg, True) if o['colors'] > 1][0]
+            for q in T['cells']: r[q] = bg
+            return r
+        out.append((f'заменить объекты образцом (совпадает {by}), образец убрать', f2))
+    return out
+
+def hyp_project(pairs):
+    """Метка (одиночная клетка) бросает луч к объекту и перекрашивает клетку, куда попала."""
+    def f(g):
+        bg = bg_color(g); H, W = g.shape; objs = objects(g, bg, False)
+        marks = [o for o in objs if o['size'] == 1]; r = g.copy(); hit = False
+        if not marks or len(marks) == len(objs): return None
+        for m in marks:
+            (y, x) = m['cells'][0]
+            for dy, dx in ((0,1),(0,-1),(1,0),(-1,0)):
+                a, b2 = y+dy, x+dx
+                while 0 <= a < H and 0 <= b2 < W and g[a, b2] == bg: a += dy; b2 += dx
+                if 0 <= a < H and 0 <= b2 < W: r[a, b2] = g[y, x]; hit = True
+        return r if hit else None
+    return [('метки перекрашивают клетку объекта, в которую бьёт их луч', f)]
+
+def hyp_cross(pairs):
+    """Метки на краях задают строки и столбцы; на пересечениях ставится цвет."""
+    out = []
+    lcs = sorted(set().union(*[set(np.unique(b).tolist()) for _, b in pairs]))
+    for lc in lcs:
+        def f(g, lc=lc):
+            bg = bg_color(g); H, W = g.shape
+            rows = [y for y in range(H) if g[y, 0] != bg or g[y, W-1] != bg]
+            cols = [x for x in range(W) if g[0, x] != bg or g[H-1, x] != bg]
+            if not rows or not cols: return None
+            r = g.copy(); hit = False
+            for y in rows:
+                for x in cols:
+                    if r[y, x] == bg: r[y, x] = lc; hit = True
+            return r if hit else None
+        out.append((f'пересечения отмеченных строк и столбцов цветом {lc}', f))
+    return out
+
+for _h in (hyp_local_sym, hyp_color_bbox, hyp_template_replace, hyp_project, hyp_cross):
+    IDEAS.append(_h); SAME.add(_h)
