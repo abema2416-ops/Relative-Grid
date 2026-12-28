@@ -1,0 +1,7 @@
+решено (верно на всех 15 примерах, искала по 8): 212/217 = 97.7%  за 2 с
+не решено: bool-identify-geq-k 3/6, is-mod-k 2/5
+  ✗ bool-identify-geq-k with k=1 → map(!=0)(x)
+  ✗ bool-identify-geq-k with k=4 → map(>2)(x)
+  ✗ bool-identify-geq-k with k=5 → map(>3)(x)
+  ✗ is-mod-k with k=3 → all square(map(·%3)(x))
+  ✗ is-mod-k with k=5 → all odd(remove %3==0(x))
