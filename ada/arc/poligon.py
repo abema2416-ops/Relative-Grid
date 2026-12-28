@@ -366,3 +366,58 @@ def poligon(pairs, tests, budget_t=None):
         seen.add(k); res.append((f'{n} (полигон: устойчива в {r}/4 вариантах мира)', f))
         if len(res) == 2: break
     return res
+
+def hyp_connect(pairs):
+    """Соединить одинаковые по цвету клетки линией (по строке, столбцу, диагонали)."""
+    out = []
+    cols = sorted(set().union(*[set(np.unique(b).tolist()) for _, b in pairs]))
+    for dirs_name, dirs in (('строки', [(0, 1)]), ('столбцы', [(1, 0)]), ('строки и столбцы', [(0, 1), (1, 0)]), ('диагонали', [(1, 1), (1, -1)]), ('все', [(0, 1), (1, 0), (1, 1), (1, -1)])):
+        for lc in [None] + cols:
+            for over in (False, True):
+                def f(g, dirs=dirs, lc=lc, over=over):
+                    bg = bg_color(g); H, W = g.shape; r = g.copy()
+                    pts = {}
+                    for y in range(H):
+                        for x in range(W):
+                            if g[y, x] != bg: pts.setdefault(int(g[y, x]), []).append((y, x))
+                    for c, P_ in pts.items():
+                        if len(P_) > 30: continue
+                        S = set(P_)
+                        for (y, x) in P_:
+                            for dy, dx in dirs:
+                                a, b2 = y+dy, x+dx; path = []
+                                while 0 <= a < H and 0 <= b2 < W and (a, b2) not in S:
+                                    if g[a, b2] != bg and not over: path = None; break
+                                    path.append((a, b2)); a += dy; b2 += dx
+                                if path and 0 <= a < H and 0 <= b2 < W and (a, b2) in S:
+                                    for q in path:
+                                        if g[q] == bg or over: r[q] = c if lc is None else lc
+                    return r
+                out.append((f'соединить одинаковые клетки линией: {dirs_name}' + ('' if lc is None else f', цветом {lc}') + (' (поверх)' if over else ''), f))
+    return out
+
+IDEAS.append(hyp_connect); SAME.add(hyp_connect)
+
+def hyp_keep(pairs):
+    """Оставить на месте только объект(ы) с признаком — или, наоборот, убрать их."""
+    out = []
+    for diag in (True, False):
+        for crit in SELECT + ['max_colors']:
+            for keep in (True, False):
+                def f(g, crit=crit, diag=diag, keep=keep):
+                    bg = bg_color(g); objs = objects(g, bg, diag)
+                    if len(objs) < 2: return None
+                    P_ = [obj_props(o, g, objs) for o in objs]
+                    if crit == 'max_colors':
+                        m = max(p['n_colors'] for p in P_); sel = [p['n_colors'] == m for p in P_]
+                    else: sel = [bool(p[crit]) for p in P_]
+                    if all(sel) or not any(sel): return None
+                    r = np.full_like(g, bg) if keep else g.copy()
+                    for o, s in zip(objs, sel):
+                        if s == keep:
+                            for c in o['cells']: r[c] = g[c] if keep else bg
+                    return r
+                out.append((('оставить только' if keep else 'убрать') + f' объекты: {crit}' + ('' if diag else ' (без диагоналей)'), f))
+    return out
+
+IDEAS.append(hyp_keep); SAME.add(hyp_keep)

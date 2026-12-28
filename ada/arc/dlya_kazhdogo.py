@@ -32,25 +32,40 @@ def features(o, g, objs, bg):
         'выше середины': (min(ys)+max(ys))/2 < (H-1)/2, 'левее середины': (min(xs)+max(xs))/2 < (W-1)/2,
     }
     for c in range(10): F[f'касается цвета {c}'] = c in nb
+    bbs = [(min(q[0] for q in p['cells']), min(q[1] for q in p['cells']), max(q[0] for q in p['cells']), max(q[1] for q in p['cells'])) for p in objs]
+    me = (min(ys), min(xs), max(ys), max(xs))
+    F['внутри другого'] = any(b[0] < me[0] and b[1] < me[1] and b[2] > me[2] and b[3] > me[3] for b in bbs)
+    F['содержит другой'] = any(b[0] > me[0] and b[1] > me[1] and b[2] < me[2] and b[3] < me[3] for b in bbs)
+    big = max(objs, key=lambda p: p['size']); bcl = [int(g[c]) for c in big['cells']]
+    F['цвет как у самого большого'] = main == max(set(bcl), key=bcl.count) and big is not o
+    F['чётный размер'] = o['size'] % 2 == 0
+    F['одного цвета'] = o['colors'] == 1
     return F
 
+def candidate_actions(o, g, b, bg):
+    cols = sorted(set(int(v) for v in np.unique(b)) | {bg})
+    A_ = [('оставить',), ('убрать',), ('в цвет соседа',), ('в цвет метки',), ('в цвет самого большого',),
+          ('отразить', 'H'), ('отразить', 'V'), ('отразить', '180')]
+    for d in ('вверх', 'вниз', 'влево', 'вправо'):
+        A_ += [('сдвинуть до упора', d), ('луч', d), ('луч до препятствия', d)]
+    A_ += [('луч', 'верт'), ('луч', 'гор'), ('луч', 'крест')]
+    for c in cols:
+        if c == bg: continue
+        A_ += [('перекрасить', c), ('обвести', c), ('залить дыры', c), ('залить рамку', c)]
+    return A_
+
 def what_happened(o, g, b, bg):
-    """Что стало с объектом — список возможных описаний (их может быть несколько)."""
-    cells = o['cells']; vin = [int(g[c]) for c in cells]; vout = [int(b[c]) for c in cells]; L = []
-    if vin == vout: L.append(('оставить',))
-    if all(v == bg for v in vout): L.append(('убрать',))
-    if len(set(vout)) == 1 and vout[0] != bg:
-        c = vout[0]; L.append(('перекрасить', c))
-        nb = neigh_colors(o, g, bg)
-        if nb and max(set(nb), key=nb.count) == c: L.append(('в цвет соседа',))
-    # действия, которые дорисовывают вокруг или внутри объекта
-    for c in range(10):
-        for act in (('обвести', c), ('залить дыры', c)):
-            r = g.copy()
+    """Что стало с объектом: все действия, которые согласны с выходом в затронутых клетках."""
+    L = []; om = np.zeros(g.shape, bool)
+    for c in o['cells']: om[c] = True
+    for act in candidate_actions(o, g, b, bg):
+        r = g.copy()
+        try:
             if not apply_action(act, o, g, r, bg): continue
-            ch = r != g
-            if ch.any() and (b[ch] == r[ch]).all() and all(b[cc] == r[cc] for cc in cells):
-                L.append(act)
+        except Exception: continue
+        m = (r != g) | om
+        if act[0] != 'оставить' and not (r != g).any(): continue
+        if (b[m] == r[m]).all(): L.append(act)
     return L
 
 def apply_action(act, o, g, r, bg):
@@ -84,6 +99,52 @@ def apply_action(act, o, g, r, bg):
         if not holes.any(): return False
         for y, x in zip(*np.where(holes)):
             if g[y0+y, x0+x] == bg: r[y0+y, x0+x] = act[1]
+        return True
+    if act[0] == 'в цвет метки':
+        objs = objects(g, bg, True); marks = [p for p in objs if p['size'] == 1 and p['cells'][0] not in set(o['cells'])]
+        cs = set(int(g[p['cells'][0]]) for p in marks)
+        if len(cs) != 1: return False
+        c = cs.pop()
+        for cc in o['cells']: r[cc] = c
+        return True
+    if act[0] == 'в цвет самого большого':
+        objs = objects(g, bg, True); big = max(objs, key=lambda p: p['size'])
+        if big['cells'] == o['cells']: return False
+        cl = [int(g[c]) for c in big['cells']]; c = max(set(cl), key=cl.count)
+        for cc in o['cells']: r[cc] = c
+        return True
+    if act[0] == 'залить рамку':
+        ys = [c[0] for c in o['cells']]; xs = [c[1] for c in o['cells']]
+        sub = r[min(ys):max(ys)+1, min(xs):max(xs)+1]; gs = g[min(ys):max(ys)+1, min(xs):max(xs)+1]
+        sub[gs == bg] = act[1]; return True
+    if act[0] == 'отразить':
+        ys = [c[0] for c in o['cells']]; xs = [c[1] for c in o['cells']]; y0, x0 = min(ys), min(xs)
+        S = o['sub']; T = S[:, ::-1] if act[1] == 'H' else S[::-1, :] if act[1] == 'V' else S[::-1, ::-1]
+        for c in o['cells']: r[c] = bg
+        for a in range(T.shape[0]):
+            for b2 in range(T.shape[1]):
+                if T[a, b2] != bg: r[y0+a, x0+b2] = T[a, b2]
+        return True
+    if act[0] == 'сдвинуть до упора':
+        dy, dx = {'вверх': (-1, 0), 'вниз': (1, 0), 'влево': (0, -1), 'вправо': (0, 1)}[act[1]]
+        H, W = g.shape; S = set(o['cells']); k = 0
+        while all(0 <= y+(k+1)*dy < H and 0 <= x+(k+1)*dx < W and ((y+(k+1)*dy, x+(k+1)*dx) in S or g[y+(k+1)*dy, x+(k+1)*dx] == bg) for y, x in o['cells']): k += 1
+        if k == 0: return False
+        vals = {c: g[c] for c in o['cells']}
+        for c in o['cells']: r[c] = bg
+        for (y, x), v in vals.items(): r[y+k*dy, x+k*dx] = v
+        return True
+    if act[0] in ('луч', 'луч до препятствия'):
+        dirs = {'вверх': [(-1, 0)], 'вниз': [(1, 0)], 'влево': [(0, -1)], 'вправо': [(0, 1)], 'верт': [(-1, 0), (1, 0)], 'гор': [(0, -1), (0, 1)], 'крест': [(-1, 0), (1, 0), (0, -1), (0, 1)]}[act[1]]
+        H, W = g.shape; S = set(o['cells'])
+        for (y, x) in o['cells']:
+            for dy, dx in dirs:
+                a, b2 = y+dy, x+dx
+                while 0 <= a < H and 0 <= b2 < W and (a, b2) not in S:
+                    if g[a, b2] != bg:
+                        if act[0] == 'луч до препятствия': break
+                    else: r[a, b2] = g[y, x]
+                    a += dy; b2 += dx
         return True
     if act[0] == 'в цвет соседа':
         nb = neigh_colors(o, g, bg)
