@@ -3,6 +3,7 @@
 # части по разделителям). Ответ засчитывается, только если программа совпала со ВСЕМИ учебными парами задачи.
 # Запуск: python3 -I arc.py <папка с задачами .json> [секунд на задачу]
 import sys, os, json, time, itertools
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 
 def A(g): return np.array(g, dtype=np.int16)
@@ -205,6 +206,12 @@ def solve(task, budget=10.0):
                 # проверка «на выброс одной пары»: правило, выученное без пары, должно предсказать её
                 loo = all((lambda rest, a, b: (lambda o: o is not None and np.array_equal(o, b))(local_rule(rest, a, r)))(pairs[:i]+pairs[i+1:], *pairs[i]) for i in range(len(pairs))) if len(pairs) > 1 else False
                 if loo: add(f'клеточное правило {2*r+1}×{2*r+1}', (lambda r: lambda g: local_rule(pairs, g, r))(r)); break
+    if len(cands) < 2:
+        try:
+            from poligon import poligon
+            for nm, fn in poligon(pairs, tests): add(nm, fn)
+        except Exception as e:
+            pass
     if len(cands) < 2:
         pl = [parts_logic(pairs, t) for t in tests]
         if all(p is not None for p in pl):
