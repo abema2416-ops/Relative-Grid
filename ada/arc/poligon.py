@@ -309,8 +309,9 @@ def hyp_stamp(pairs):
     out.append(('скопировать образец на каждую метку', f))
     return out
 
-IDEAS += [hyp_period, hyp_frame, hyp_parts, hyp_colors, hyp_stamp]
-SAME = {hyp_recolor, hyp_denoise, hyp_rays, hyp_move, hyp_bbox_fill, hyp_period, hyp_stamp}
+from dlya_kazhdogo import hyp_foreach
+IDEAS += [hyp_period, hyp_frame, hyp_parts, hyp_colors, hyp_stamp, hyp_foreach]
+SAME = {hyp_foreach, hyp_recolor, hyp_denoise, hyp_rays, hyp_move, hyp_bbox_fill, hyp_period, hyp_stamp}
 
 def fits(f, pairs):
     outs = [safe(f, a) for a, _ in pairs]

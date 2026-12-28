@@ -10,3 +10,5 @@
 /home/claude/arcdata/arc1/data/evaluation: с первой попытки 22/400 = 5.5%, с двух попыток 22/400 = 5.5%, время 1387 с
 /home/claude/arcdata/arc1/data/training: с первой попытки 62/400 = 15.5%, с двух попыток 63/400 = 15.8%, время 1378 с
 /home/claude/arcdata/arc1/data/evaluation: с первой попытки 24/400 = 6.0%, с двух попыток 24/400 = 6.0%, время 2130 с
+/home/claude/arcdata/arc1/data/training: с первой попытки 66/400 = 16.5%, с двух попыток 67/400 = 16.8%, время 1332 с
+/home/claude/arcdata/arc1/data/evaluation: с первой попытки 25/400 = 6.2%, с двух попыток 25/400 = 6.2%, время 2108 с
