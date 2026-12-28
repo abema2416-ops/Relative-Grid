@@ -1257,7 +1257,37 @@ function addMsg(who,text,meta,sayText,extra,thoughts){const NEXT_RATE_LOCAL=who=
   const finish=()=>{if(done)return;done=true;span.textContent=text;tail();res()};span.addEventListener('click',finish,{once:true});
   const step=()=>{if(done)return;i=Math.min(text.length,i+(text.length>600?3:1));span.textContent=text.slice(0,i);if(i%20===0)d.scrollIntoView({block:'end'});if(i>=text.length)finish();else setTimeout(step,/[.!?\n]/.test(text[i-1])?220:28)};step()}))}
 const isPairs=t=>{const L=t.split(/\n+/).map(l=>l.trim()).filter(Boolean);return L.length>=4&&L.every(l=>/^-?[\d.]+[\s,;]+-?[\d.]+$/.test(l))};
+// ===== ПАМЯТЬ РАЗГОВОРА: отвечать на весь разговор, а не на одну фразу =====
+let CONV=[];
+const ME2YOU=[[/(^|\s)у меня(?=\s|$)/g,'$1у тебя'],[/(^|\s)мне(?=\s|$)/g,'$1тебе'],[/(^|\s)меня(?=\s|$)/g,'$1тебя'],[/(^|\s)мной(?=\s|$)/g,'$1тобой'],[/(^|\s)мой(?=\s|$)/g,'$1твой'],[/(^|\s)моя(?=\s|$)/g,'$1твоя'],[/(^|\s)моё(?=\s|$)/g,'$1твоё'],[/(^|\s)мои(?=\s|$)/g,'$1твои'],[/(^|\s)я(?=\s|$)/g,'$1ты']];
+const V1={'люблю':'любишь','хочу':'хочешь','могу':'можешь','умею':'умеешь','знаю':'знаешь','думаю':'думаешь','делаю':'делаешь','читаю':'читаешь','играю':'играешь','учу':'учишь','учусь':'учишься','мечтаю':'мечтаешь','боюсь':'боишься','сплю':'спишь','ем':'ешь','пью':'пьёшь','живу':'живёшь','скучаю':'скучаешь','верю':'веришь','занимаюсь':'занимаешься','изучаю':'изучаешь','рисую':'рисуешь','пишу':'пишешь','смотрю':'смотришь','слушаю':'слушаешь','понимаю':'понимаешь','устал':'устала','рад':'рада','согласен':'согласна'};
+const YOU2ME=[[/(^|\s)у тебя(?=\s|$)/g,'$1у меня'],[/(^|\s)тебе(?=\s|$)/g,'$1мне'],[/(^|\s)тебя(?=\s|$)/g,'$1меня'],[/(^|\s)твой(?=\s|$)/g,'$1мой'],[/(^|\s)твоя(?=\s|$)/g,'$1моя'],[/(^|\s)твои(?=\s|$)/g,'$1мои'],[/(^|\s)ты(?=\s|$)/g,'$1я']];
+function toYou(q){let t=' '+q.toLowerCase().replace(/[.!]+$/,'')+' ';for(const[re,s]of ME2YOU)t=t.replace(re,s);t=t.replace(/[а-яё]+/g,w=>V1[w]||w);return t.trim()}
+function aboutYou(q){let t=' '+q.toLowerCase().replace(/[.!?]+$/,'')+' ';for(const[re,s]of ME2YOU.slice(0,8))t=t.replace(re,s.replace(/у тебя|тебе|тебя|тобой|твой|твоя|твоё|твои/,m=>({'у тебя':'у вас','тебе':'вам','тебя':'вас','тобой':'вами','твой':'ваш','твоя':'ваша','твоё':'ваше','твои':'ваши'}[m])));t=t.replace(/(^|\s)я(?=\s)/g,'$1вы');
+ t=t.replace(/[а-яё]+/g,w=>{const v=V1[w];if(!v)return w;if(/устала|рада|согласна/.test(v))return w==='устал'?'устали':w==='рад'?'рады':'согласны';return v.replace(/ешь$/,'ете').replace(/ишь$/,'ите').replace(/ёшь$/,'ёте').replace(/ешься$/,'етесь').replace(/ишься$/,'итесь')});return t.trim()}
+function convNote(q,F){const low=q.toLowerCase().trim();const self=/^(я|мне|меня|у меня|мой|моя|мои)\s/.test(low+' ');const fr=(typeof frameOf==='function')?frameOf(q):{с:[],г:[]};
+ CONV.push({q,low,self,чувство:F.главное,с:fr.с,г:fr.г,ход:TURN});CONV=CONV.slice(-30);
+ const nm=low.match(/^(?:меня зовут|моё имя|мое имя|зови меня)\s+([а-яёa-z-]{2,20})/i);if(nm){MEM.человек.имя=nm[1][0].toUpperCase()+nm[1].slice(1);saveMem()}
+ if(self&&q.length<160&&!/[\d@]/.test(q)){MEM.беседа=(MEM.беседа||[]).concat([{q,когда:Date.now()}]).slice(-20);saveMem()}}
+function prevTurn(k=1){return CONV[CONV.length-1-k]||null}
+function convRoute(t,low){
+ // что я говорил / о чём мы говорили
+ if(/(что|о ч[её]м) я (тебе )?(говорил|сказал|рассказывал|писал)|о ч[её]м мы (говорили|разговаривали|болтали)|помнишь,? что я/.test(low)){if(/вчера|в прошлый раз|раньше|давно|на днях/.test(low)){const ago=(MEM.беседа||[]).filter(b=>Date.now()-b.когда>6*3600e3).slice(-3);return{исход:2,ответ:ago.length?'Дословно не помню, но суть помню: вы говорили, что '+ago.map(b=>aboutYou(b.q)).join('; что ')+'.':'Дословно не помню: от прошлых разговоров у меня остаётся только суть, а о себе вы тогда ничего не рассказывали.',src:'разговор: память беседы'}}const S=CONV.slice(0,-1).filter(c=>c.self).slice(-3);const old=(MEM.беседа||[]).filter(b=>!CONV.some(c=>c.q===b.q)).slice(-2);
+  if(!S.length&&!old.length){const T=CONV.slice(0,-1).slice(-3).map(c=>c.с[0]).filter(Boolean);return{исход:2,ответ:T.length?`Мы говорили о том, что связано со словами: ${[...new Set(T)].join(', ')}.`:'В этом разговоре вы о себе пока ничего не рассказывали. Расскажете?',src:'разговор: память беседы'}}
+  const all=[...old.map(b=>b.q),...S.map(c=>c.q)];return{исход:2,ответ:'Вы говорили, что '+all.map(aboutYou).join('; что ')+'.',мысли:'помню реплики о себе из разговора, «я» перевожу в «вы»',src:'разговор: память беседы'}}
+ {const nm=low.match(/^(?:меня зовут|моё имя|мое имя|зови меня)\s+([а-яёa-z-]{2,20})/i);if(nm){const n=nm[1][0].toUpperCase()+nm[1].slice(1);return{исход:2,ответ:`Приятно познакомиться, ${n}. Запомню.`,src:'разговор: память беседы'}}}
+ {const lk=low.match(/^я (?:очень )?(люблю|обожаю)\s+([а-яё -]{3,40}?)[.!]*$/);if(lk){const b=bestSample('ты любишь '+lk[2]);return{исход:2,ответ:b?`Я тоже! ${b.s.ответ.replace(/^Да(,? по-своему очень)?[.!,]?\s*/,'')}`:`Здорово. Запомню, что вы любите ${lk[2]}. А чем это вам нравится?`,src:'разговор: память беседы'}}}
+ // как меня зовут
+ if(/как меня зовут|ты знаешь,? как меня зовут|помнишь моё имя|помнишь мое имя/.test(low))return{исход:2,ответ:MEM.человек.имя?`Вас зовут ${MEM.человек.имя}.`:'Вы мне пока не говорили. Как вас зовут?',src:'разговор: память беседы'};
+ // а ты? — вернуть вопрос на себя по прошлой реплике
+ if(/^(а ты|а у тебя|а тебе|а сама|а ты сама)\s*\??$/.test(low)){const p=prevTurn();if(p&&p.self){let qq=toYou(p.q);if(!/\?$/.test(qq))qq+='?';const bs=bestSample(qq);if(bs)return{исход:2,ответ:bs.s.ответ,мысли:`«а ты?» значит: «${qq}»`,src:'разговор: память беседы'};const r=route(qq);if(r&&r.ответ)return{...r,мысли:`«а ты?» значит: «${qq}» — ваш прошлый ответ про себя я перевернула на себя`+(r.мысли?'\n'+r.мысли:'')}}}
+ // мне уже лучше — помнит, что было плохо
+ if(/(мне )?(уже |стало |теперь )?(лучше|получше|полегчало|легче)\s*[.!]?$/.test(low)&&low.length<40){const bad=CONV.slice(0,-1).slice(-8).find(c=>/печаль|грусть|усталость|страх|тревога|злость/.test(c.чувство));if(bad)return{исход:2,ответ:`Рада это слышать. Недавно вы говорили, что ${aboutYou(bad.q)}, — хорошо, что отпустило.`,src:'разговор: память беседы'}}
+ // об этом / про это / а почему — подставить тему из прошлых реплик
+ if(/(^|\s)(об этом|про это|о нём|о нем|о ней|про него|про неё|про нее)(\s|$|\?)/.test(low)){const p=CONV.slice(0,-1).reverse().find(c=>c.с.length||/(?:про|о|об)\s+[а-яё]{3,}/i.test(c.q));if(p){const pm=p.q.match(/(?:про|о|об)\s+([а-яёa-z-]{3,}(?:\s+[а-яёa-z-]{3,})?)/i);const topic=pm?pm[1]:p.с[0];const qq='расскажи про '+topic;if(qq!==low){const r=route(qq);if(r&&r.ответ&&LAST&&String(LAST.r.ответ)===String(r.ответ))return{исход:4,ответ:`Пока это всё, что я знаю про «${topic}». Расскажете больше — запомню.`,src:'разговор: память беседы'};if(r&&r.ответ)return{...r,мысли:`«это» здесь — «${topic}» из прошлых слов`+(r.мысли?'\n'+r.мысли:'')}}}}
+ return null}
 function route(q){const t=q.trim(),low=t.toLowerCase();const NUMSEQ=t.split(/[\s,;]+/).length>=4&&t.split(/[\s,;]+/).every(x=>/^-?\d+$/.test(x));
+ {const cv=convRoute(t,low);if(cv)return cv}
  {const tm=trickMatch(t);if(tm)return{исход:2,ответ:tm.T.a,мысли:`узнала каверзный вопрос по смыслу: совпало смысловых групп ${tm.hit} из ${tm.T.g.length}`,src:'разговор: каверзный вопрос'}}
  if(/^паспорт$|^о себе$/.test(low))return{исход:2,ответ:`Паспорт. Имя: ${SELF.имя}. Автор идеи: ${SELF.автор}. Код: ${SELF.код}. Возраст: ${ageText()}. Вес полной версии: ≈ 4800 строк, ≈ 0,5 МБ кода. Неверных ответов за всю жизнь: 0. Характер — мой устав: ${SELF.устав.join('; ')}. Четыре исхода: 1 — доказано, 2 — найдено и проверено, 3 — решения нет, 4 — не найдено.`,src:'знание о себе'};
  if(/^памят/.test(low)){const R=reason();return{исход:2,ответ:`Я решала задач: ${MEM.всего}, верно: ${MEM.верно}. Радостей (нового своего): ${MEM.радость}. Печалей (к чему вернусь): ${MEM.печаль.length}${MEM.печаль.length?' — например «'+MEM.печаль[0].t+'»':''}.\nР = З·С + Ж + Д + О/В = ${R.Р.toFixed(2)}; мотивация М = ${R.М.toFixed(2)}.\nНапишите «забудь всё», если хотите очистить память.`,src:'память'}}
@@ -1312,7 +1342,7 @@ function route(q){const t=q.trim(),low=t.toLowerCase();const NUMSEQ=t.split(/[\s
   {const m1=low.match(/^что такое\s+([а-яё-]+)\s*\??$/);if(m1){const d=defineWord(m1[1]);if(d.исход===2){TOGETHER=null;return d}}}
   {const lt=literal(t);const dr=dialogReply(lt);if(dr&&dr.ответ.length>20&&(meaning(lt).понято>=0.5)){TOGETHER=null;return dr}}const g=gist(t);th.догадки=guesses(t);th.мысли=(th.догадки||[]).map((x,i)=>`догадка ${i+1}: ${x.t} — ${Math.round(x.p*100)}%`).join('\n')}
  return th}
-function send(q){q=q.trim();if(!q)return;TURN++;const F=feel(q);shift(F,q,Math.min(1,0.4+0.1*MEM.печаль.length));rememberPerson(q,F);LAST_ACT=Date.now();addMsg('me',q);
+function send(q){q=q.trim();if(!q)return;TURN++;const F=feel(q);shift(F,q,Math.min(1,0.4+0.1*MEM.печаль.length));rememberPerson(q,F);convNote(q,F);LAST_ACT=Date.now();addMsg('me',q);
  const uq=understand(q);if(TOGETHER&&(/\?\s*$/.test(q)||uq.вид!=='утверждение'||standGround(q)))TOGETHER=null;
  let r=TOGETHER?continueTogether(q):null;if(r)TOGETHER=null;
  if(!r){const g=standGround(q);if(g){NEXT_PAUSE=1500;addMsg('she',g.main,null,g.main,null,g.мысли);return}}
