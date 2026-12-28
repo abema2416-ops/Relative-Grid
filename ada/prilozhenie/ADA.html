@@ -592,7 +592,7 @@ function standGround(q){if(!LAST||!/^(нет(?=[\s,.!]|$)|неправ|ты ош
  return null}
 // --- Вопросы в ответ (любопытство) ---
 const ASK={физика:['А какой закон вы бы проверили первым?','Как думаете, что здесь можно измерить?'],математика:['А вы бы как это доказали?','Хотите, я придумаю похожую задачу посложнее?'],люди:['А что вы сами чувствуете по этому поводу?','Что для вас здесь самое важное?'],история:['Как думаете, что было бы, если бы всё пошло иначе?'],общее:['А зачем вам это — для чего-то конкретного или просто интересно?','Можно я спрошу: что вы сами думаете?'],сама_АДВ:['А вам нравится то, что делаете вы?','Что во мне вы бы улучшили?']};
-function askBack(q){if(TURN%3!==0||CH.любопытство<0.5)return'';const g=gist(q);const k=g.темы.find(t=>ASK[t])||'общее';return pick(ASK[k])}
+function askBack(q){const g=gist(q);const k=g.темы.find(t=>ASK[t])||'общее';return pick(ASK[k])}
 // --- Картинки: свой взгляд (цвета, свет, детали) + по желанию взгляд Джарвиса ---
 const CNAMES=[['чёрный',[20,20,20]],['белый',[240,240,240]],['серый',[128,128,128]],['красный',[200,40,40]],['оранжевый',[230,140,40]],['жёлтый',[230,210,60]],['зелёный',[60,160,70]],['голубой',[110,180,230]],['синий',[40,70,180]],['фиолетовый',[130,70,170]],['розовый',[230,150,180]],['коричневый',[120,80,50]]];
 function seeImage(img){const W=64,H=Math.max(1,Math.round(64*img.naturalHeight/img.naturalWidth));const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H).data;
@@ -642,7 +642,7 @@ function plainCheck(p){if(!p)return'';let m;
  if(/вероятность, а не обещание/.test(p))return'Это вероятность, а не обещание.';
  return''}
 function compose(r,q){const k=CH.краткость,w=CH.тепло;const parts=[];const src=r.src||'';
- if(r.исход===4&&src==='думаем вместе'){parts.push(`${rr(LEX.незнаю)}, ${rr(LEX.честно)}.`);{const M=meaning(q);const dw=M.unknown.map(w=>typeof dictLookup==='function'?dictLookup(w):null).filter(x=>x&&x.безЗначения).map(x=>x.слово);if(dw.length){parts.push(`Слова ${[...new Set(dw)].slice(0,3).map(x=>'«'+x+'»').join(', ')} я знаю только по словарю — их значений у меня пока нет.`);r.догадки=null;r.незнакомые=dw}}
+ if(r.исход===4&&src==='думаем вместе'){parts.push(`${rr(LEX.незнаю)}, ${rr(LEX.честно)}.`);{const M=meaning(q);const dw=M.unknown.map(w=>typeof dictLookup==='function'?dictLookup(w):null).filter(x=>x&&x.безЗначения).map(x=>x.слово);if(dw.length){{const U=[...new Set(dw)].slice(0,3);parts.push(U.length===1?`Слово «${U[0]}» я знаю только по словарю — его значения у меня пока нет.`:`Слова ${U.map(x=>'«'+x+'»').join(', ')} я знаю только по словарю — их значений у меня пока нет.`)}r.догадки=null;r.незнакомые=dw}}
   if(r.догадки&&r.догадки.length){const g=r.догадки[0];if(g.s>=0.5)parts.push(`${rr(LEX.думаю)} это связано вот с чем: ${g.t.split(/[;:]|\. /)[0].toLowerCase()}. Но это только догадка.`)}
   if(/завтра|будет|будущ|через (год|неделю|месяц)/.test(String(q).toLowerCase()))parts.push('Будущее я могу оценить только по прошлому: дайте, что было раньше, — и я посчитаю вероятность.');
   parts.push(rr(LEX.помогите));return parts.join(' ')}
@@ -913,7 +913,7 @@ function maybeAskWord(words){if(!SAMPLE||MEM.самаСпрашивает===fals
  SAMPLE(`Объясни по-русски значение слова «${w}» одним коротким предложением, простыми словами. Если такого слова нет — ответь «нет такого слова».`,{modelTier:'quick',cache:false}).then(r=>{const d=(r&&r.text||'').trim().replace(/\s+/g,' ').slice(0,240);if(!d||/нет такого слова/i.test(d))return;const M=meaning(d);userLex()[w]={часть:'?',признаки:M.top.slice(0,2).map(t=>t.k),значение:d.replace(/^«?[^»]*»?\s*[—-]\s*/,''),откуда:'Джарвис'};MEM.улучшений++;saveMem();
   addMsg('she',`Я не знала слово «${w}» и спросила Джарвиса: ${d} Теперь оно в моём словаре.`,null,null,null,'выучено от Джарвиса; не проверено мной')}).catch(()=>{})}
 // табель — техническое описание себя
-function tabel(){const R=reason();const T=[['Имя',SELF.имя],['Возраст',ageText()],['Знаний в книге',BOOK.length],['Слов в словаре: со значением (рус, англ, узб)',Object.keys(LEXICON).length+' + выученных '+Object.keys(userLex()).length],['Слов в полном словаре русского языка',DICT_READY?DICT_LO.length:'загружается'],['Истин (доказано или проверено ею)',(MEM.истины||[]).length],['Своих открытий в мыслях',(MEM.открытия||[]).length],['Мыслей',MEM.мыслей||0],['Улучшений себя',MEM.улучшений||0],['Решено задач / верно',`${MEM.всего} / ${MEM.верно}`],['Печалей (вернусь)',MEM.печаль.length],['Разумность Р = З·С + Ж + Д + О/В',R.Р.toFixed(2)],['Мотивация М = ln(1 + задач)',R.М.toFixed(2)],['Характер',`тепло ${CH.тепло.toFixed(2)}, любопытство ${CH.любопытство.toFixed(2)}, краткость ${CH.краткость.toFixed(2)}`],['Уроков речи: от вас / от Джарвиса',`${(MEM.образцы||[]).filter(s=>s.откуда!=='Джарвис').length} / ${(MEM.образцы||[]).filter(s=>s.откуда==='Джарвис').length}`],['Оценок: хорошо / плохо',`${(MEM.оценки||{}).хорошо||0} / ${(MEM.оценки||{}).плохо||0}`],['Фразеологизмов',IDIOMS.length],['Глубоких вопросов, которые умею разбирать',PHILO.length],['Неверных ответов, выданных за истину','0']];
+function tabel(){const R=reason();const T=[['Имя',SELF.имя],['Возраст',ageText()],['Знаний в книге',BOOK.length],['Слов в словаре: со значением (рус, англ, узб)',Object.keys(LEXICON).length+' + выученных '+Object.keys(userLex()).length],['Слов в полном словаре русского языка',DICT_READY?DICT_LO.length:'загружается'],['Истин (доказано или проверено ею)',(MEM.истины||[]).length],['Своих открытий в мыслях',(MEM.открытия||[]).length],['Мыслей',MEM.мыслей||0],['Улучшений себя',MEM.улучшений||0],['Решено задач / верно',`${MEM.всего} / ${MEM.верно}`],['Печалей (вернусь)',MEM.печаль.length],['Разумность Р = З·С + Ж + Д + О/В',R.Р.toFixed(2)],['Мотивация М = ln(1 + задач)',R.М.toFixed(2)],['Характер',`тепло ${CH.тепло.toFixed(2)}, любопытство ${CH.любопытство.toFixed(2)}, краткость ${CH.краткость.toFixed(2)}`],['Уроков речи: от вас / от Джарвиса',`${(MEM.образцы||[]).filter(s=>s.откуда!=='Джарвис').length} / ${(MEM.образцы||[]).filter(s=>s.откуда==='Джарвис').length}`],['Оценок: хорошо / плохо',`${(MEM.оценки||{}).хорошо||0} / ${(MEM.оценки||{}).плохо||0}`],['Фразеологизмов',IDIOMS.length],['Глубоких вопросов, которые умею разбирать',PHILO.length],['Формула ответа: оценок учтено / изменений себя',`${formulaInit().n} / ${formulaInit().изменений}`],['Неверных ответов, выданных за истину','0']];
  return'Мой табель:\n'+T.map(([a,b])=>`${a}: ${b}`).join('\n')}
 // ===== УЧЁБА РЕЧИ У СОБЕСЕДНИКА, ФИЛОСОФСКИЕ ВОПРОСЫ, ФРАЗЕОЛОГИЗМЫ, МЕТАФОРЫ =====
 // --- Фразеологизмы: устойчивое выражение → смысл ---
@@ -943,7 +943,8 @@ function philo(q){const t=q.toLowerCase().replace(/ё/g,'е');for(const[re,name,
 function teachInit(){learnedInit();if(!MEM.образцы)MEM.образцы=[];if(!MEM.оценки)MEM.оценки={хорошо:0,плохо:0};if(!MEM.ответы)MEM.ответы=[]}
 const SPEECH_SRC=/разговор|словар|знание о себе|думаем вместе|знание об авторе/;
 function sampleSim(q,s){const u=understand(q);const same=(u.кому===s.u.кому)+(u.вид===s.u.вид)+(u.о===s.u.о&&u.о!==null);return 0.6*wcos(wcode(q),wcode(s.q))+0.4*same/3}
-function bestSample(q){teachInit();const uq=understand(q);let b=null;for(const s of MEM.образцы){if(s.вес<0||(s.u.кому!==uq.кому&&s.u.кому!=='миру'))continue;const v=sampleSim(q,s);if(!b||v>b.v)b={s,v}}return b&&b.v>=0.62?b:null}
+function nounsOf(q){if(typeof DICT_READY==='undefined'||!DICT_READY)return[];return(q.toLowerCase().match(/[а-яё]{3,}/g)||[]).map(w=>lemmatize(w)).filter(l=>l&&(dictWord(l)||{}).pos==='с'&&!['вопрос','дело','раз','что-нибудь','человек'].includes(l))}
+function bestSample(q){teachInit();const uq=understand(q);const qn=nounsOf(q);let b=null;for(const s of MEM.образцы){if(s.вес<0||(s.u.кому!==uq.кому&&s.u.кому!=='миру'))continue;if(qn.length){const sn=nounsOf(s.q);if(qn.some(n=>!sn.includes(n)))continue}const v=sampleSim(q,s);if(!b||v>b.v)b={s,v}}return b&&b.v>=0.62?b:null}
 // своими словами: заменить слова на синонимы из её наборов
 function ownWords(t){let out=t;for(const k of Object.keys(LEX)){const set=Array.isArray(LEX[k])?LEX[k]:[];for(const w of set){if(w.length>4&&out.includes(w)&&Math.random()<0.5){const alt=set.filter(x=>x!==w&&x.length>4);if(alt.length){out=out.replace(w,rr(alt));break}}}}return out}
 // цель Ц = 0,5·оценка + 0,3·понятность + 0,2·разнообразие
@@ -961,7 +962,7 @@ function teachSay(q){teachInit();const m=q.match(/^(?:скажи так|лучш
  if(!ex.ok)return{исход:4,ответ:'Я попробовала это на своей копии — и что-то испортилось, поэтому пока не принимаю. Покажите, пожалуйста, иначе.',мысли:`проверка на копии: правдивость ${ex.truth}/${ex.всего}, старые образцы ${ex.oldOk}/${ex.old}`,src:'учёба речи'};
  MEM.образцы.unshift(S);MEM.образцы=MEM.образцы.slice(0,300);MEM.улучшений++;saveMem();
  return{исход:2,ответ:rr(['Поняла. На похожие вопросы буду отвечать в таком духе — своими словами.','Запомнила, как лучше. В следующий раз скажу похоже.','Спасибо, так действительно лучше. Учусь.']),мысли:`проверила на копии: правдивость ${ex.truth}/${ex.всего}, старые образцы ${ex.oldOk}/${ex.old} — принимаю. Образцов речи: ${MEM.образцы.length}.`,src:'учёба речи'}}
-function rate(good,styleTag){teachInit();MEM.оценки[good?'хорошо':'плохо']++;if(styleTag&&styleTag.sampleIdx!=null){const s=MEM.образцы.find(x=>x.когда===styleTag.sampleIdx);if(s)s.вес+=good?1:-1}saveMem()}
+function rate(good,styleTag){teachInit();MEM.оценки[good?'хорошо':'плохо']++;learnFormula(good,styleTag);if(styleTag&&styleTag.sampleIdx!=null){const s=MEM.образцы.find(x=>x.когда===styleTag.sampleIdx);if(s)s.вес+=good?1:-1}saveMem()}
 // ===== УРОКИ ОТ ДЖАРВИСА: как отвечать в разговоре (речь, а не факты) =====
 const SEED=[
 [['привет','здравствуй','салам','хай'],'Здравствуйте! Рада вас слышать. О чём подумаем сегодня?'],
@@ -1098,6 +1099,23 @@ function dictLookup(w){const lem=lemmatize(w);if(!lem)return null;const d=dictWo
  if(D)return{слово:lem,часть:ч,признаки:D.признаки,значение:D.значение,как:'вывела по частям слова — это догадка',выведено:true,ранг:d.rank};
  return{слово:lem,часть:ч,признаки:[],значение:null,как:`есть в словаре (${ч}), значения пока не знаю`,безЗначения:true,ранг:d.rank}}
 
+// ===== ФОРМУЛА ОТВЕТА: ступенчатая, сама себя меняет (в ядре) =====
+// Ступень 1 — понять: x = признаки вопроса.  Ступень 2 — выбрать части ответа: U_c = Σ wᵢ·xᵢ, часть входит, если U_c > 0.
+// Ступень 3 — человечность: Ч = 0,3·тепло + 0,3·понятность + 0,2·честность + 0,2·вовлечённость.
+// Ступень 4 — учиться: после «хорошо/плохо» Δw = η·(r − r̄)·x для частей, что были в ответе (η = 0,15, |w| ≤ 3).
+// Замки: часть «ответ» и пометки честности не выключаются никогда; меняется только то, КАК говорить, а не ЧТО правда.
+const FX=['смещение','собеседнику тяжело','о себе (собеседник)','обо мне','вопрос о мире','не знаю ответа','моё любопытство','длинный вопрос'];
+const PARTS={сочувствие:[-0.6,2.2,0.6,-0.8,-0.4,0,0,0],вопрос_в_ответ:[-0.9,0.4,0.6,0.3,0.2,0.5,1.2,0],совет:[-1.2,1.6,0.8,-1,0,0,0,0],краткость:[-0.2,-0.6,0,0.4,0,-0.3,-0.5,-1.2]};
+function formulaInit(){learnedInit();if(!MEM.формула){MEM.формула={w:JSON.parse(JSON.stringify(PARTS)),r:0.5,n:0,изменений:0}}return MEM.формула}
+function features(q,F,u,r){return[1,['грусть','злость','тревога','усталость','одиночество'].includes(F.главное)?F.p:0,u.кому==='вам'?1:0,u.кому==='мне (АДВ)'?1:0,u.кому==='миру'&&u.вид!=='утверждение'?1:0,r.исход===4?1:0,CH.любопытство,Math.min(1,q.length/120)]}
+const ADVICE={грусть:['Иногда помогает просто записать, что тревожит, — мысли становятся меньше.','Небольшая прогулка или разговор с близким часто помогают больше, чем кажется.'],тревога:['Разбейте важное на маленькие шаги и сделайте первый — тревога уменьшается от действия.','Хороший сон перед важным днём полезнее, чем лишний час подготовки.'],усталость:['Короткий отдых сейчас сбережёт больше времени, чем работа через силу.'],злость:['Перед ответом человеку можно сделать паузу и назвать, что именно задело, — так легче договориться.'],одиночество:['Напишите сегодня одному человеку, с которым давно не говорили, — это маленький шаг, но он работает.']};
+function plan(q,F,u,r){const Fm=formulaInit();const x=features(q,F,u,r);const U={};for(const[c,w]of Object.entries(Fm.w))U[c]=w.reduce((a,wi,i)=>a+wi*x[i],0);return{x,U,on:Object.fromEntries(Object.entries(U).map(([c,v])=>[c,v>0]))}}
+function humanity(t,P,r){const warm=P.on.сочувствие?1:CH.тепло;const clear=clarity(t);const honest=r.исход===4||/не проверяла|догадк|не знаю/.test(t)?1:(r.исход<=2?1:0.5);const engage=P.on.вопрос_в_ответ?1:0.4;return 0.3*warm+0.3*clear+0.2*honest+0.2*engage}
+function shorten(t){const s=t.split(/(?<=[.!?])\s+/);if(s.length<=2)return t;const keep=s.slice(0,2);const lock=s.slice(2).filter(x=>/не проверяла|догадк|не знаю|вероятность, а не обещание|не стану|не буду/.test(x));return keep.concat(lock).join(' ')}
+function learnFormula(good,tag){if(!tag||!tag.x)return;const Fm=formulaInit();const r=good?1:0;const adv=r-Fm.r;Fm.r=0.9*Fm.r+0.1*r;Fm.n++;
+ for(const c of Object.keys(Fm.w)){if(!tag.on||!tag.on[c])continue;Fm.w[c]=Fm.w[c].map((wi,i)=>Math.max(-3,Math.min(3,wi+0.15*adv*tag.x[i])))}Fm.изменений++;saveMem()}
+function formulaText(P,Ч){return'формула ответа: '+Object.entries(P.U).map(([c,v])=>`U(${c.replace('_',' ')}) = ${v.toFixed(2)}${v>0?' ✓':''}`).join(', ')+`; человечность Ч = 0,3·тепло + 0,3·понятность + 0,2·честность + 0,2·вовлечённость = ${Ч.toFixed(2)}`}
+
 learnedInit();teachInit();seedInit();setTimeout(loadDict,800);
 let NEXT_PAUSE=0,NEXT_RATE=undefined;
 
@@ -1178,7 +1196,11 @@ function send(q){q=q.trim();if(!q)return;TURN++;const F=feel(q);shift(F,q,Math.m
  if(!said&&r.дальше&&r.дальше.length)main+='\nДальше: '+r.дальше.slice(0,5).join(', ')+'.';
  if(!said&&r.догадки&&r.догадки.length)main+=(r.догадки[0].s<0.45?'\nМои догадки слабые (мало похожего в моих знаниях): ':'\nМои догадки: ')+r.догадки.map((g,i)=>`${i+1}) ${g.t.split(/[;:]|\. /)[0]} — ${Math.round(g.p*100)}%`).join('; ')+'.';
  if(r.вместе&&!said)main+='\n\n'+r.вместе.join(' ');
- NEXT_PAUSE=pauseFor(q,r);const ab=askBack(q);if(ab)main+='\n\n'+ab;if(emp)main=emp+'\n\n'+main;
+ NEXT_PAUSE=pauseFor(q,r);const P=plan(q,F,uq,r);
+ if(P.on.краткость&&!style)main=shorten(main);
+ if(P.on.совет&&ADVICE[F.главное]&&!style)main+='\n\n'+rr(ADVICE[F.главное]);
+ if(P.on.вопрос_в_ответ&&!style){const ab=askBack(q)||(TURN%2===0?rr(['А вы как думаете?','Что вы сами об этом думаете?']):'');if(ab&&!/\?\s*$/.test(main))main+='\n\n'+ab}
+ if(!P.on.сочувствие)emp='';if(emp&&r.src==='думаем вместе'&&uq.вид==='утверждение')main='';if(emp)main=emp+(main?'\n\n'+main:'');
  const th=[];if(r.мысли)th.push(r.мысли);if(r.проверка)th.push('проверка: '+r.проверка);if(r.путь&&r.путь.length)th.push('путь: '+r.путь.join(' · '));
  if(r.догадки)th.push('догадки по единому коду слов: P = e^(сходство/τ)/Σ, τ = 0,08; '+r.догадки.map(g=>g.src+' '+g.s.toFixed(2)).join(', '));
  if(st){if(st.новое)th.push('это новое для меня — радость');else th.push('это я уже умела');if(st.похоже)th.push('похоже на то, что я уже решала: «'+st.похоже+'»')}
@@ -1186,7 +1208,8 @@ function send(q){q=q.trim();if(!q)return;TURN++;const F=feel(q);shift(F,q,Math.m
  if(style)th.push(`говорю так, как меня учил${style.откуда==='Джарвис'?' Джарвис':'и вы'} (сходство вопроса ${style.v.toFixed(2)}), но своими словами`);
  findIdioms(q).forEach(([k,v])=>th.push(`фразеологизм «${k}» = ${v}`));
  {const C=goalC(main);setTimeout(()=>selfLearn(q,main,r,C),6000);th.push(`цель речи Ц = 0,5·оценка + 0,3·понятность + 0,2·разнообразие = 0,5·${C.О.toFixed(2)} + 0,3·${C.П.toFixed(2)} + 0,2·${C.Р.toFixed(2)} = ${C.Ц.toFixed(2)}`);MEM.ответы.unshift(main);MEM.ответы=MEM.ответы.slice(0,10)}
- NEXT_RATE=style||{};
+ {const Ч=humanity(main,P,r);th.push(formulaText(P,Ч))}
+ NEXT_RATE={...(style||{}),x:P.x,on:P.on};
  th.push(`исход ${r.исход} · ${r.src||''} · чувствую у вас: ${F.главное}${F.главное!=='спокойствие'?' ('+Math.round(F.p*100)+'%)':''} · характер: тепло ${CH.тепло.toFixed(2)}, любопытство ${CH.любопытство.toFixed(2)}, краткость ${CH.краткость.toFixed(2)}`);
  addMsg('she',main,null,main,null,th.join('\n'));LAST={q,r};maybeAskWord(r.незнакомые);
  if(r.src==='думаем вместе'&&!r.догадки_джарвис&&SAMPLE&&MEM.самаСпрашивает!==false&&!/\d{3,}/.test(q)&&u_world(q))askOutside(q,true)}
