@@ -213,6 +213,12 @@ def solve(task, budget=10.0):
         except Exception as e:
             pass
     if len(cands) < 2:
+        try:
+            from sistema import sistema
+            for nm, fn in sistema(pairs, tests): add(nm, fn)
+        except Exception as e:
+            pass
+    if len(cands) < 2:
         pl = [parts_logic(pairs, t) for t in tests]
         if all(p is not None for p in pl):
             nm = pl[0][1]; add(nm, lambda g: parts_logic(pairs, g)[0])
