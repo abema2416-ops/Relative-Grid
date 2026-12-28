@@ -3,6 +3,8 @@
 import random, math, collections
 N=100; DAYS=60
 ЛУГ,ЛЕС,ВОДА,СКАЛА=0,1,2,3
+# Параметры мира (учитель меняет их, чтобы давать похожие, другие и совсем другие миры)
+PAR=dict(bears=10,berry=0.025,poison='красные',cold=3.5,thirst=3,rivers=1,rocks=6)
 def make_world(seed):
     R=random.Random(seed); g=[[ЛУГ]*N for _ in range(N)]
     for _ in range(14):  # лесные массивы
@@ -10,10 +12,11 @@ def make_world(seed):
         for x in range(max(0,cx-r),min(N,cx+r)):
             for y in range(max(0,cy-r),min(N,cy+r)):
                 if (x-cx)**2+(y-cy)**2<r*r and R.random()<0.9: g[x][y]=ЛЕС
-    x=R.randrange(N)  # река сверху вниз
-    for y in range(N):
-        x=max(1,min(N-2,x+R.choice((-1,0,1)))); g[x][y]=ВОДА; g[x+1][y]=ВОДА
-    for _ in range(6):  # скалы с пещерами
+    for _ in range(PAR['rivers']):  # реки сверху вниз
+        x=R.randrange(N)
+        for y in range(N):
+            x=max(1,min(N-2,x+R.choice((-1,0,1)))); g[x][y]=ВОДА; g[x+1][y]=ВОДА
+    for _ in range(PAR['rocks']):  # скалы с пещерами
         cx,cy=R.randrange(N),R.randrange(N)
         for x in range(max(0,cx-3),min(N,cx+3)):
             for y in range(max(0,cy-3),min(N,cy+3)):
@@ -21,8 +24,8 @@ def make_world(seed):
     berries={}  # ягодные кусты в лесу: цвет и ядовитость (ядовиты красные)
     for x in range(N):
         for y in range(N):
-            if g[x][y]==ЛЕС and R.random()<0.025: c=R.choice(('синие','чёрные','красные')); berries[(x,y)]=[c,c=='красные',0]
-    bears=[[R.randrange(N),R.randrange(N)] for _ in range(10)]
+            if g[x][y]==ЛЕС and R.random()<PAR['berry']: c=R.choice(('синие','чёрные','красные')); berries[(x,y)]=[c,c==PAR['poison'],0]
+    bears=[[R.randrange(N),R.randrange(N)] for _ in range(PAR['bears'])]
     return g,berries,bears
 class Life:
     def __init__(s,world,seed):
@@ -40,9 +43,9 @@ class Life:
                 x,y=s.x+dx,s.y+dy
                 if 0<=x<N and 0<=y<N: s.seen.add((x,y))
     def tick(s,log=None):
-        s.t+=1; s.food-=100/(14*24); s.water-=100/(3*24)
+        s.t+=1; s.food-=100/(14*24); s.water-=100/(PAR['thirst']*24)
         shelter=s.g[s.x][s.y]==СКАЛА or s.fire>0
-        if s.night() and not shelter: s.warm-=3.5
+        if s.night() and not shelter: s.warm-=PAR['cold']
         else: s.warm=min(100,s.warm+8)
         if s.fire>0: s.fire-=1
         for b in s.bears:  # медведи бродят по лесу и подходят на запах
