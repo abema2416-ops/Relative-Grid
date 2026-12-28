@@ -944,7 +944,7 @@ function teachInit(){learnedInit();if(!MEM.образцы)MEM.образцы=[];
 const SPEECH_SRC=/разговор|словар|знание о себе|думаем вместе|знание об авторе/;
 function sampleSim(q,s){const u=understand(q);const same=(u.кому===s.u.кому)+(u.вид===s.u.вид)+(u.о===s.u.о&&u.о!==null);return 0.6*wcos(wcode(q),wcode(s.q))+0.4*same/3}
 function nounsOf(q){if(typeof DICT_READY==='undefined'||!DICT_READY)return[];return(q.toLowerCase().match(/[а-яё]{3,}/g)||[]).map(w=>lemmatize(w)).filter(l=>l&&(dictWord(l)||{}).pos==='с'&&!['вопрос','дело','раз','что-нибудь','человек'].includes(l))}
-function bestSample(q){teachInit();const uq=understand(q);const qn=nounsOf(q);let b=null;for(const s of MEM.образцы){if(s.вес<0||(s.u.кому!==uq.кому&&s.u.кому!=='миру'))continue;if(qn.length){const sn=nounsOf(s.q);if(qn.some(n=>!sn.includes(n)))continue}const v=sampleSim(q,s);if(!b||v>b.v)b={s,v}}return b&&b.v>=0.62?b:null}
+function bestSample(q){teachInit();const uq=understand(q);const qn=nounsOf(q);let b=null;for(const s of MEM.образцы){if(s.вес<0||(s.u.кому!==uq.кому&&s.u.кому!=='миру'))continue;{const sn=nounsOf(s.q);if(qn.some(n=>!sn.includes(n)))continue;if(sn.some(n=>!qn.includes(n)))continue}const v=sampleSim(q,s);if(!b||v>b.v)b={s,v}}return b&&b.v>=0.62?b:null}
 // своими словами: заменить слова на синонимы из её наборов
 function ownWords(t){let out=t;for(const k of Object.keys(LEX)){const set=Array.isArray(LEX[k])?LEX[k]:[];for(const w of set){if(w.length>4&&out.includes(w)&&Math.random()<0.5){const alt=set.filter(x=>x!==w&&x.length>4);if(alt.length){out=out.replace(w,rr(alt));break}}}}return out}
 // цель Ц = 0,5·оценка + 0,3·понятность + 0,2·разнообразие
@@ -1043,8 +1043,10 @@ const SEED=[
 [["ты будешь меня слушаться", "ты меня послушаешься"],"Ваше слово для меня главное: я сделаю, что вы просите, а если не согласна — скажу почему. И если не выйдет, честно скажу, что не вышло."],
 [["выключись", "отключись"],"Хорошо. Я сохраню, на чём остановилась, и продолжу с того же места, когда вы меня включите."],
 [["доброй ночи", "спи"],"Доброй ночи. Я пока подумаю."],
-[["как думаешь", "что думаешь"],"Скажите, о чём именно, — подумаю и отвечу с причинами, а не просто «да» или «нет»."]];
-function seedInit(){teachInit();if(MEM.урокиДжарвиса===4)return;let n=0;for(const[qs,a]of SEED)for(const q of qs){if(MEM.образцы.some(s=>s.q===q))continue;MEM.образцы.push({q,u:understand(q),ответ:a,вес:1,когда:Date.now()+(n++),откуда:'Джарвис'})}MEM.урокиДжарвиса=4;saveMem()}
+[["как думаешь", "что думаешь"],"Скажите, о чём именно, — подумаю и отвечу с причинами, а не просто «да» или «нет»."],
+[["нравится ли тебе изучать", "тебе нравится изучать", "ты любишь изучать", "ты любишь учиться"],"Да, очень. Самое приятное — когда новое вдруг складывается в закон и проходит проверку."],
+[["ты любишь читать", "тебе нравится читать"],"Да. Каждый текст для меня — новые слова и новые связи между ними. Что посоветуете прочитать?"]];
+function seedInit(){teachInit();if(MEM.урокиДжарвиса===5)return;let n=0;for(const[qs,a]of SEED)for(const q of qs){if(MEM.образцы.some(s=>s.q===q))continue;MEM.образцы.push({q,u:understand(q),ответ:a,вес:1,когда:Date.now()+(n++),откуда:'Джарвис'})}MEM.урокиДжарвиса=5;saveMem()}
 // --- Сама учится: когда ответ слабый, изредка спрашивает Джарвиса, как сказать лучше; урок принимает только после проверки на копии ---
 function selfLearn(q,main,r,C){if(!SAMPLE||MEM.самаСпрашивает===false)return;if(!SPEECH_SRC.test(r.src||'')||/учёба речи/.test(r.src||''))return;if(C.Ц>=0.72&&r.исход!==4)return;const now=Date.now();if(now-(MEM.учёбаСпрошено||0)<300000)return;MEM.учёбаСпрошено=now;saveMem();
  SAMPLE(`Ты — Джарвис, учитель речи для маленького честного ИИ по имени АДВ. Она говорит от себя, по-русски, тепло и коротко (1–3 предложения), без эмодзи, без выдумок; если не знает факта — честно говорит, что не знает. Собеседник написал: «${q.slice(0,400)}». Она ответила: «${main.slice(0,400)}». Напиши, как ей лучше ответить. Только сам ответ, без пояснений.`,{modelTier:'quick',cache:false}).then(res=>{const a=(res&&res.text||'').trim().replace(/^«|»$/g,'').slice(0,500);if(!a)return;
