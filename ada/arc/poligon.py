@@ -195,3 +195,173 @@ def poligon(pairs, tests):
                 if all(safe(f, t) is not None for t in tests): found.append((rob, name, f))
     found.sort(key=lambda x: -x[0])
     return [(f'{n} (полигон: устойчива в {r}/4 вариантах мира)', f) for r, n, f in found[:2]]
+
+# ======== РАСШИРЕНИЕ: больше идей и цепочки идей (абстрактное мышление) ========
+from arc import P as GP, split_parts, learn_colormap, apply_map
+
+def hyp_period(pairs):
+    """Узор повторяется; испорченные клетки (одного «шумового» цвета) восстанавливаются по периоду."""
+    out = []
+    for noise in range(10):
+        def f(g, noise=noise):
+            H, W = g.shape
+            if not (g == noise).any(): return None
+            for py in range(1, H+1):
+                for px in range(1, W+1):
+                    if py*px >= H*W or (py == H and px == W): continue
+                    T = {}; ok = True
+                    for y in range(H):
+                        for x in range(W):
+                            v = g[y, x]
+                            if v == noise: continue
+                            k = (y % py, x % px)
+                            if T.setdefault(k, v) != v: ok = False; break
+                        if not ok: break
+                    if ok and len(T) == py*px:
+                        r = g.copy()
+                        for y in range(H):
+                            for x in range(W):
+                                if r[y, x] == noise: r[y, x] = T[(y % py, x % px)]
+                        return r
+            return None
+        out.append((f'восстановить повторяющийся узор (шум — цвет {noise})', f))
+        def f2(g, noise=noise):
+            r = f(g)
+            if r is None: return None
+            ys, xs = np.where(g == noise)
+            return r[ys.min():ys.max()+1, xs.min():xs.max()+1]
+        out.append((f'что спрятано под цветом {noise} в узоре', f2))
+    return out
+
+def hyp_frame(pairs):
+    """Вырезать то, что внутри рамки одного цвета."""
+    out = []
+    for c in range(10):
+        def f(g, c=c):
+            ys, xs = np.where(g == c)
+            if len(ys) < 4: return None
+            sub = g[ys.min():ys.max()+1, xs.min():xs.max()+1]
+            if sub.shape[0] < 3 or sub.shape[1] < 3: return None
+            if not ((sub[0] == c).all() and (sub[-1] == c).all() and (sub[:, 0] == c).all() and (sub[:, -1] == c).all()): return None
+            return sub[1:-1, 1:-1]
+        out.append((f'вырезать внутренность рамки цвета {c}', f))
+    return out
+
+def hyp_parts(pairs):
+    """Сетка делится на части: выбрать особенную часть или наложить части друг на друга."""
+    out = []
+    def pick(crit):
+        def f(g):
+            ps = split_parts(g)
+            if not ps or len(ps) < 2: return None
+            if crit == 'уникальная':
+                keys = [p.tobytes() for p in ps]; u = [p for p, k in zip(ps, keys) if keys.count(k) == 1]
+                return u[0] if len(u) == 1 else None
+            score = {'больше всего цветных клеток': lambda p: (p != 0).sum(), 'меньше всего цветных клеток': lambda p: -(p != 0).sum(),
+                     'больше всего цветов': lambda p: len(np.unique(p))}[crit]
+            s = [score(p) for p in ps]; m = max(s)
+            return ps[s.index(m)] if s.count(m) == 1 else None
+        return f
+    for crit in ('уникальная', 'больше всего цветных клеток', 'меньше всего цветных клеток', 'больше всего цветов'):
+        out.append((f'выбрать часть: {crit}', pick(crit)))
+    for rev in (False, True):
+        def ov(g, rev=rev):
+            ps = split_parts(g)
+            if not ps or len(ps) < 2: return None
+            r = np.zeros(ps[0].shape, np.int16)
+            for p in (ps[::-1] if rev else ps):
+                r[p != 0] = p[p != 0]
+            return r
+        out.append(('наложить части друг на друга' + (' (в обратном порядке)' if rev else ''), ov))
+    return out
+
+def hyp_colors(pairs):
+    """Выход — цвета, упорядоченные по частоте (столбик или строка)."""
+    out = []
+    for orient in ('col', 'row'):
+        for asc in (False, True):
+            def f(g, orient=orient, asc=asc):
+                bg = bg_color(g); v, c = np.unique(g[g != bg], return_counts=True)
+                if len(v) == 0: return None
+                order = [int(x) for _, x in sorted(zip(c, v), reverse=not asc)]
+                a = np.array(order, np.int16)
+                return a.reshape(-1, 1) if orient == 'col' else a.reshape(1, -1)
+            out.append((f'цвета по частоте ({orient}{", по возрастанию" if asc else ""})', f))
+    return out
+
+def hyp_stamp(pairs):
+    """Объект-образец копируется на место каждой одиночной клетки-метки."""
+    out = []
+    def f(g):
+        bg = bg_color(g); objs = objects(g, bg, True)
+        big = [o for o in objs if o['size'] > 1]; marks = [o for o in objs if o['size'] == 1]
+        if len(big) != 1 or not marks: return None
+        S = big[0]['sub']; h, w = S.shape; r = g.copy()
+        # метка — центр образца, если он нечётный, иначе левый верхний угол
+        cy, cx = (h//2, w//2) if h % 2 and w % 2 else (0, 0)
+        for m in marks:
+            y, x = m['cells'][0]
+            for a in range(h):
+                for b in range(w):
+                    Y, X = y-cy+a, x-cx+b
+                    if 0 <= Y < g.shape[0] and 0 <= X < g.shape[1] and S[a, b] != bg: r[Y, X] = S[a, b]
+        return r
+    out.append(('скопировать образец на каждую метку', f))
+    return out
+
+IDEAS += [hyp_period, hyp_frame, hyp_parts, hyp_colors, hyp_stamp]
+SAME = {hyp_recolor, hyp_denoise, hyp_rays, hyp_move, hyp_bbox_fill, hyp_period, hyp_stamp}
+
+def fits(f, pairs):
+    outs = [safe(f, a) for a, _ in pairs]
+    return all(o is not None and o.shape == b.shape and np.array_equal(o, b) for o, (_, b) in zip(outs, pairs)), outs
+
+POST = ['rot90', 'rot180', 'rot270', 'flipH', 'flipV', 'T', 'up2', 'up3', 'tile2', 'tile3', 'hmirror', 'vmirror', 'mirror4', 'crop', 'down2', 'down3']
+
+def poligon(pairs, tests, budget_t=None):
+    import time
+    t0 = time.time(); O = observe(pairs); found = []
+    def accept(name, f, simp):
+        if not all(safe(f, t) is not None for t in tests): return
+        rob = sum(all((lambda o: o is not None and o.shape == b.shape and np.array_equal(o, b))(safe(f, a)) for a, b in V) for V in variants(pairs))
+        found.append((rob, -simp, name, f))
+    H = []
+    for idea in IDEAS:
+        if idea in SAME and not O['same_shape']: continue
+        if idea in (hyp_select, hyp_count, hyp_frame, hyp_parts, hyp_colors) and O['same_shape']: continue
+        H += [(n, f) for n, f in idea(pairs)]
+    for name, f in H:
+        ok, outs = fits(f, pairs)
+        if ok: accept(name, f, 1); continue
+        # цепочка 1: та же идея + карта цветов
+        if all(o is not None and o.shape == b.shape for o, (_, b) in zip(outs, pairs)):
+            M = learn_colormap([(o, b) for o, (_, b) in zip(outs, pairs)])
+            if M and any(k != v for k, v in M.items()):
+                g2 = (lambda f, M: lambda g: (lambda r: apply_map(r, M) if r is not None else None)(safe(f, g)))(f, M)
+                accept(name + ' → карта цветов', g2, 2)
+        # цепочка 2: идея → преобразование сетки
+        if any(o is not None for o in outs) and time.time()-t0 < 3:
+            for p in POST:
+                g2 = (lambda f, p: lambda g: (lambda r: safe(GP[p], r) if r is not None else None)(safe(f, g)))(f, p)
+                if fits(g2, pairs)[0]: accept(name + ' → ' + p, g2, 2)
+    # цепочка 3: преобразование сетки → идея (например, сначала обрезать, потом перекрасить)
+    if not found and time.time()-t0 < 3:
+        for p in ['crop', 'big_obj', 'flipH', 'flipV', 'rot90', 'T']:
+            pre = [safe(GP[p], a) for a, _ in pairs]
+            if any(x is None for x in pre): continue
+            P2 = list(zip(pre, [b for _, b in pairs])); O2 = observe(P2)
+            for idea in IDEAS:
+                if idea in SAME and not O2['same_shape']: continue
+                if idea in (hyp_select, hyp_count, hyp_frame, hyp_parts, hyp_colors) and O2['same_shape']: continue
+                for n, f in idea(P2):
+                    g2 = (lambda f, p: lambda g: (lambda r: safe(f, r) if r is not None else None)(safe(GP[p], g)))(f, p)
+                    if fits(g2, pairs)[0]: accept(p + ' → ' + n, g2, 2)
+            if time.time()-t0 > 4: break
+    found.sort(key=lambda x: (-x[0], -x[1]))
+    seen = set(); res = []
+    for r, s, n, f in found:
+        k = tuple(tuple(map(tuple, safe(f, t))) for t in tests)
+        if k in seen: continue
+        seen.add(k); res.append((f'{n} (полигон: устойчива в {r}/4 вариантах мира)', f))
+        if len(res) == 2: break
+    return res
