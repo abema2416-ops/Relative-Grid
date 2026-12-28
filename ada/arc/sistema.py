@@ -31,14 +31,15 @@ def dist(outs, pairs):
 
 def ops_for(pairs_now, pairs):
     """Набор шагов: примитивы сетки + идеи помощника, подобранные к текущему состоянию."""
-    ops = [(n, GP[n]) for n in GP if n != 'id']
+    import biblioteka as BL
+    ops = BL.macro_ops(BL.LIB) + [(n, f) for n, f in BL.BRICKS.items() if n != 'id']
     O = PG.observe([(a, b) for a, (_, b) in zip(pairs_now, pairs)]) if all(a is not None for a in pairs_now) else {'same_shape': False}
     P2 = [(a, b) for a, (_, b) in zip(pairs_now, pairs)]
     for idea in PG.IDEAS:
         if idea in PG.SAME and not O['same_shape']: continue
         try: ops += idea(P2)
         except Exception: pass
-    return ops
+    return BL.ordered(BL.LIB, ops)
 
 def sistema(pairs, tests, N=4, K=6, budget=6.0):
     t0 = time.time()

@@ -228,7 +228,10 @@ def solve(task, budget=10.0):
         if all(o is not None for o in outs): preds.append((name, [o.tolist() for o in outs]))
     return preds
 
+LEARN = False
 def main():
+    global LEARN
+    LEARN = len(sys.argv) > 3 and sys.argv[3] == 'учиться'
     folder = sys.argv[1]; budget = float(sys.argv[2]) if len(sys.argv) > 2 else 10
     files = sorted(f for f in os.listdir(folder) if f.endswith('.json'))
     s1 = s2 = 0; log = []; t0 = time.time()
@@ -237,6 +240,11 @@ def main():
         sols = [t.get('output') for t in task['test']]
         try: preds = solve(task, budget)
         except Exception as e: preds = []
+        if LEARN and preds:
+            import biblioteka as BL
+            nm = preds[0][0].split(' (')[0]
+            BL.record(BL.LIB, [x.strip() for x in nm.split(' → ') if x.strip() and x.strip() != 'карта цветов'])
+            BL.save(BL.LIB)
         ok = [all(p == s for p, s in zip(pr, sols)) for _, pr in preds]
         a1 = bool(ok[:1]) and ok[0]; a2 = any(ok[:2])
         s1 += a1; s2 += a2
