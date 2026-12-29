@@ -1019,6 +1019,385 @@ def gen_symfill(rng):
         if all(p is not None for p in r): return r
     return None
 
+# ---------------------------------------------------------------- 17. Заливка дыр
+def holes(g):
+    H, W = g.shape; out = []
+    for cells in comps(np.where(g == 0, 1, 0), 0, False, True):
+        if any(a in (0, H-1) or b in (0, W-1) for a, b in cells): continue
+        ys = [c[0] for c in cells]; xs = [c[1] for c in cells]; h, w = max(ys)-min(ys)+1, max(xs)-min(xs)+1
+        out.append((cells, {'любая': True, 'квадратная': h == w and h*w == len(cells),
+                            'прямоугольная': h*w == len(cells), 'размер': len(cells)}))
+    return out
+
+def interiors(g):
+    out = []
+    ps = [p for p in comps(g, 0, False, True) if len(p) >= 9]
+    sizes = sorted({len(p) for p in ps}, reverse=True)
+    for p in ps:
+        S = set(p); inner = [(a, b) for a, b in p if all((a+dy, b+dx) in S for dy, dx in ((1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1)))]
+        if inner: out.append((inner, {'самый большой': len(p) == sizes[0], 'самый маленький': len(p) == sizes[-1], 'любая': True}))
+    return out
+
+@lesson('заливка дыр',
+        'Ищи замкнутые места: пустоту, со всех сторон окружённую фигурой, или середину сплошного блока. Их заливают '
+        'цветом. Иногда заливают не все: только квадратные дыры, только прямоугольные, или цвет зависит от размера '
+        '(больший блок — один цвет, меньший — другой). Найди, от чего зависит заливка, по всем примерам.')
+def learn_holes(pairs):
+    if not all(a.shape == b.shape for a, b in pairs): return []
+    out = []
+    for kind, finder in (('пустоты', holes), ('середины блоков', interiors)):
+        H0 = [finder(a) for a, _ in pairs]
+        if not all(H0): continue
+        for prop in H0[0][0][1]:
+            table = {}; ok = True
+            for (a, b), hs in zip(pairs, H0):
+                for cells, pr in hs:
+                    ys = {int(b[c]) for c in cells}
+                    if len(ys) != 1: ok = False; break
+                    y = ys.pop(); y = None if y == a[cells[0]] else y
+                    if table.get(pr[prop], y) != y: ok = False; break
+                    table[pr[prop]] = y
+                if not ok: break
+            if not ok or not any(v is not None for v in table.values()): continue
+            def f(g, finder=finder, prop=prop, table=table):
+                r = g.copy()
+                for cells, pr in finder(g):
+                    v = pr[prop]
+                    if v not in table:
+                        if isinstance(v, bool): continue
+                        return None
+                    if table[v] is not None:
+                        for c in cells: r[c] = table[v]
+                return r
+            if fits(f, pairs): out.append((f'залить {kind} по признаку «{prop}»', f))
+    return out
+
+@generator('заливка дыр')
+def gen_holes(rng):
+    mode = rng.choice(['любая', 'квадратная', 'ранг']); t, t2 = (int(v) for v in rng.choice(range(1, 10), 2, replace=False))
+    def one():
+        H, W = int(rng.integers(9, 14)), int(rng.integers(9, 14)); x = np.zeros((H, W), int); y = x.copy()
+        occ = np.zeros((H+2, W+2), bool); kinds = []; n = 0
+        for _ in range(20):
+            h, w = int(rng.integers(3, 6)), int(rng.integers(3, 6)); yy, xx = int(rng.integers(0, H-h+1)), int(rng.integers(0, W-w+1))
+            if occ[yy:yy+h+2, xx:xx+w+2].any(): continue
+            occ[yy+1:yy+h+1, xx+1:xx+w+1] = True; c = [k for k in range(1, 10) if k not in (t, t2)][int(rng.integers(7))]
+            if mode == 'ранг':
+                x[yy:yy+h, xx:xx+w] = c; y[yy:yy+h, xx:xx+w] = c; kinds.append((h*w, yy, xx, h, w)); n += 1
+            else:
+                x[yy:yy+h, xx:xx+w] = c; x[yy+1:yy+h-1, xx+1:xx+w-1] = 0; y[yy:yy+h, xx:xx+w] = x[yy:yy+h, xx:xx+w]
+                sq = (h == w)
+                if mode == 'любая' or sq: y[yy+1:yy+h-1, xx+1:xx+w-1] = t
+                kinds.append(sq); n += 1
+            if n >= 3: break
+        if mode == 'ранг':
+            if len(kinds) < 2 or len({k[0] for k in kinds}) != len(kinds): return None
+            big = max(kinds)
+            for k in kinds: y[k[1]+1:k[1]+k[3]-1, k[2]+1:k[2]+k[4]-1] = t if k == big else t2
+        elif mode == 'квадратная' and len(set(kinds)) < 2: return None
+        return (x, y) if n >= 2 else None
+    for _ in range(100):
+        r = [one() for _ in range(4)]
+        if all(p is not None for p in r): return r
+    return None
+
+# ---------------------------------------------------------------- 18. Ячейки сетки
+def cells_grid(g):
+    H, W = g.shape
+    for s_ in set(np.unique(g).tolist()) - {0}:
+        rows = [i for i in range(H) if np.all(g[i] == s_)]; cols = [j for j in range(W) if np.all(g[:, j] == s_)]
+        if not rows and not cols: continue
+        rc = [-1] + rows + [H]; cc = [-1] + cols + [W]
+        R = [(a+1, b) for a, b in zip(rc, rc[1:]) if b-a > 1]; C = [(a+1, b) for a, b in zip(cc, cc[1:]) if b-a > 1]
+        if len(R)*len(C) < 2: continue
+        return s_, [[g[r0:r1, c0:c1] for c0, c1 in C] for r0, r1 in R]
+    return None
+
+def cell_feats(c, s_):
+    m = (c != 0) & (c != s_); v, n = np.unique(c[m], return_counts=True)
+    return {'сколько меток': int(m.sum()), 'есть ли метка': bool(m.any()),
+            'главный цвет': int(v[np.argmax(n)]) if len(v) and list(n).count(n.max()) == 1 else (0 if not len(v) else None)}
+
+@lesson('ячейки сетки',
+        'Линии одного цвета делят картинку на ячейки (как окна или клетки таблицы). Ответ — маленькая картинка, где '
+        'каждая ячейка стала одной клеткой. Что в ней — зависит от ячейки: сколько в ней меток, есть ли метка вообще, '
+        'какой цвет в ней главный. Иногда ответ — сама особенная ячейка целиком.')
+def learn_cells(pairs):
+    G = [cells_grid(a) for a, _ in pairs]
+    if not all(G): return []
+    out = []
+    if all(b.shape == (len(g[1]), len(g[1][0])) for g, (_, b) in zip(G, pairs)):
+        for name in ('сколько меток', 'есть ли метка', 'главный цвет'):
+            for mode in ('таблица', 'тот же цвет'):
+                table = {}; ok = True
+                for (s_, C), (_, b) in zip(G, pairs):
+                    for i, row in enumerate(C):
+                        for j, c in enumerate(row):
+                            v = cell_feats(c, s_)[name]; y = int(b[i, j])
+                            if v is None: ok = False; break
+                            if mode == 'тот же цвет':
+                                if name != 'главный цвет' or y != v: ok = False; break
+                                continue
+                            if table.get(v, y) != y: ok = False; break
+                            table[v] = y
+                        if not ok: break
+                    if not ok: break
+                if not ok: continue
+                def f(g, name=name, table=table, mode=mode):
+                    gc = cells_grid(g)
+                    if not gc: return None
+                    s_, C = gc; r = np.zeros((len(C), len(C[0])), np.int16)
+                    for i, row in enumerate(C):
+                        for j, c in enumerate(row):
+                            v = cell_feats(c, s_)[name]
+                            if v is None: return None
+                            if mode == 'тот же цвет': r[i, j] = v
+                            elif v in table: r[i, j] = table[v]
+                            elif isinstance(v, int) and name == 'сколько меток':
+                                r[i, j] = table.get(max((k for k in table if k <= v), default=None), 0) if False else 0
+                            else: return None
+                    return r
+                if fits(f, pairs): out.append((f'каждая ячейка → клетка по признаку «{name}» ({mode})', f))
+    def special_cell(g):
+        gc = cells_grid(g)
+        if not gc: return None
+        flat = [c for row in gc[1] for c in row]
+        if len({c.shape for c in flat}) != 1: return None
+        u = [c for c in flat if sum(np.array_equal(c, d) for d in flat) == 1]
+        return u[0] if len(u) == 1 else None
+    if fits(special_cell, pairs): out.append(('вырезать ячейку, не похожую на остальные', special_cell))
+    return out
+
+@generator('ячейки сетки')
+def gen_cells(rng):
+    s_, m, c = (int(v) for v in rng.choice(range(1, 10), 3, replace=False)); k = int(rng.integers(1, 3))
+    nr, nc, h, w = int(rng.integers(2, 4)), int(rng.integers(2, 4)), int(rng.integers(2, 4)), int(rng.integers(2, 4))
+    def one():
+        H, W = nr*h + nr-1, nc*w + nc-1; x = np.zeros((H, W), int); y = np.zeros((nr, nc), int)
+        for i in range(nr-1): x[(i+1)*(h+1)-1] = s_
+        for j in range(nc-1): x[:, (j+1)*(w+1)-1] = s_
+        for i in range(nr):
+            for j in range(nc):
+                n = int(rng.integers(0, min(3, h*w)+1)); idx = rng.choice(h*w, n, replace=False)
+                for q in idx: x[i*(h+1) + q // w, j*(w+1) + q % w] = m
+                y[i, j] = c if n == k else 0
+        return x, y
+    for _ in range(50):
+        r = [one() for _ in range(4)]
+        if len({int(v) for _, yy in r[:3] for v in np.unique(yy)}) == 2: return r
+    return None
+
+# ---------------------------------------------------------------- 19. Замена фигуры шаблоном
+def mask_of(cells):
+    ys = [c[0] for c in cells]; xs = [c[1] for c in cells]; y0, x0 = min(ys), min(xs)
+    m = np.zeros((max(ys)-y0+1, max(xs)-x0+1), bool)
+    for a, b in cells: m[a-y0, b-x0] = True
+    return m, y0, x0
+
+@lesson('замена фигуры шаблоном',
+        'Одинаковые фигуры одного вида заменяются другой картинкой того же места: например каждый квадрат становится '
+        'крестиком. Выучи по примерам «какая фигура → во что превращается». Другой случай: в картинке есть один '
+        'разноцветный образец, и каждый одноцветный блок его размера заменяется копией образца.')
+def learn_replace(pairs):
+    if not all(a.shape == b.shape for a, b in pairs): return []
+    out = []
+    table = {}; seen = {}; ok = True
+    for a, b in pairs:
+        for cells in comps(a, 0, True, True):
+            m, y0, x0 = mask_of(cells); h, w = m.shape
+            key = (int(a[cells[0]]), m.shape, m.tobytes()); patch = b[y0:y0+h, x0:x0+w].copy()
+            if key in table and not np.array_equal(table[key], patch): ok = False; break
+            table[key] = patch; seen[key] = seen.get(key, 0) + 1
+        if not ok: break
+    if ok:
+        changed = {k for k, p in table.items() if not np.array_equal(p, np.where(np.frombuffer(k[2], bool).reshape(k[1]), k[0], 0))}
+        # доказательство: каждое превращение видно хотя бы дважды
+        if changed and all(seen[k] >= 2 for k in changed):
+            chcol = {k[0] for k in changed}
+            def f(g, table=table, chcol=chcol):
+                r = g.copy()
+                for cells in comps(g, 0, True, True):
+                    m, y0, x0 = mask_of(cells); key = (int(g[cells[0]]), m.shape, m.tobytes())
+                    if key not in table:
+                        if key[0] in chcol: return None   # незнакомая фигура знакомого цвета — не гадать
+                        continue
+                    h, w = m.shape; r[y0:y0+h, x0:x0+w] = np.where(table[key] != 0, table[key], r[y0:y0+h, x0:x0+w])
+                    for c in cells:
+                        if table[key][c[0]-y0, c[1]-x0] == 0: r[c] = 0
+                return r
+            if fits(f, pairs): out.append(('каждая знакомая фигура заменяется своей картинкой', f))
+    for keep in (False, True):
+        def f2(g, keep=keep):
+            ps = comps(g, 0, True, False); multi = [p for p in ps if len({int(g[c]) for c in p}) > 1]
+            if len(multi) != 1: return None
+            m, y0, x0 = mask_of(multi[0]); h, w = m.shape; T = g[y0:y0+h, x0:x0+w].copy(); r = g.copy(); hit = False
+            if not keep: r[y0:y0+h, x0:x0+w] = 0
+            for p in ps:
+                if p is multi[0]: continue
+                pm, py, px = mask_of(p)
+                if pm.shape == (h, w) and pm.all(): r[py:py+h, px:px+w] = T; hit = True
+            return r if hit else None
+        if fits(f2, pairs): out.append(('каждый блок размера образца заменяется копией образца' + (' (образец остаётся)' if keep else ' (образец убирается)'), f2))
+    return out
+
+@generator('замена фигуры шаблоном')
+def gen_replace(rng):
+    if rng.random() < .5:
+        c = int(rng.integers(1, 10)); n = int(rng.integers(2, 4))
+        src = rng.random((n, n)) < .6; src[0, 0] = True; src[-1, -1] = True
+        dst = np.where(rng.random((n, n)) < .5, rng.integers(1, 10, (n, n)), 0); dst[n//2, n//2] = c
+        def one():
+            H, W = int(rng.integers(8, 13)), int(rng.integers(8, 13)); x = np.zeros((H, W), int); y = x.copy(); occ = np.zeros((H+2, W+2), bool); k = 0
+            for _ in range(20):
+                yy, xx = int(rng.integers(0, H-n+1)), int(rng.integers(0, W-n+1))
+                if occ[yy:yy+n+2, xx:xx+n+2].any(): continue
+                occ[yy+1:yy+n+1, xx+1:xx+n+1] = True
+                if k % 2 == 0 or rng.random() < .5: x[yy:yy+n, xx:xx+n][src] = c; y[yy:yy+n, xx:xx+n] = dst
+                else:
+                    d = [q for q in range(1, 10) if q != c][int(rng.integers(8))]; x[yy:yy+n, xx:xx+n] = d; y[yy:yy+n, xx:xx+n] = d
+                k += 1
+                if k >= 3: break
+            if len(comps(x, 0, True, True)) != k: return None
+            return x, y
+    else:
+        m = int(rng.integers(1, 10)); h, w = int(rng.integers(2, 4)), int(rng.integers(2, 4))
+        def one():
+            H, W = int(rng.integers(9, 13)), int(rng.integers(9, 13)); x = np.zeros((H, W), int); occ = np.zeros((H+2, W+2), bool)
+            T = rng.choice([q for q in range(1, 10) if q != m], (h, w))
+            while len(np.unique(T)) < 2: T = rng.choice([q for q in range(1, 10) if q != m], (h, w))
+            spots = []
+            for _ in range(30):
+                yy, xx = int(rng.integers(0, H-h+1)), int(rng.integers(0, W-w+1))
+                if occ[yy:yy+h+2, xx:xx+w+2].any(): continue
+                occ[yy+1:yy+h+1, xx+1:xx+w+1] = True; spots.append((yy, xx))
+                if len(spots) >= 3: break
+            if len(spots) < 2: return None
+            (ty, tx), rest = spots[0], spots[1:]; x[ty:ty+h, tx:tx+w] = T; y = np.zeros_like(x)
+            for yy, xx in rest: x[yy:yy+h, xx:xx+w] = m; y[yy:yy+h, xx:xx+w] = T
+            return x, y
+    for _ in range(50):
+        r = [one() for _ in range(4)]
+        if all(p is not None for p in r): return r
+    return None
+
+# ---------------------------------------------------------------- 20. Лучи по цвету
+DIRS8 = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
+
+def ray_from(g, cells, d, r):
+    H, W = g.shape; score = [d[0]*a + d[1]*b for a, b in cells]; best = max(score)
+    for (a, b), sc in zip(cells, score):
+        if sc != best: continue
+        y, x = a + d[0], b + d[1]
+        while 0 <= y < H and 0 <= x < W and g[y, x] == 0:
+            r[y, x] = g[a, b]; y += d[0]; x += d[1]
+
+@lesson('лучи по цвету',
+        'Каждая фигура пускает луч из своего крайнего угла или края до границы картинки, и направление зависит от '
+        'цвета фигуры: например синие стреляют вверх-влево, красные вниз-вправо, а какой-то цвет не стреляет. '
+        'Найди для каждого цвета его направление по примерам.')
+def learn_raycolor(pairs):
+    if not all(a.shape == b.shape for a, b in pairs): return []
+    colors = sorted(set().union(*[set(np.unique(a).tolist()) for a, _ in pairs]) - {0})
+    plan = {}
+    for c in colors:
+        good = []
+        for d in [None] + DIRS8:
+            ok = True
+            for a, b in pairs:
+                exp = (b == c) & (a == 0); r = a.copy()
+                if d:
+                    for cells in comps(a, 0, True, True):
+                        if a[cells[0]] == c: ray_from(a, cells, d, r)
+                if not np.array_equal((r == c) & (a == 0), exp): ok = False; break
+            if ok: good.append(d)
+        if not good: return []
+        plan[c] = good[0]
+    if all(v is None for v in plan.values()): return []
+    def f(g, plan=plan):
+        r = g.copy()
+        for cells in comps(g, 0, True, True):
+            c = int(g[cells[0]])
+            if c not in plan: return None
+            if plan[c]: ray_from(g, cells, plan[c], r)
+        return r
+    return [('лучи по цвету: ' + ', '.join(f'{c}→{d}' for c, d in plan.items() if d), f)] if fits(f, pairs) else []
+
+@generator('лучи по цвету')
+def gen_raycolor(rng):
+    cs = [int(v) for v in rng.choice(range(1, 10), int(rng.integers(2, 4)), replace=False)]
+    plan = {c: (DIRS8[int(rng.integers(8))] if i == 0 or rng.random() < .7 else None) for i, c in enumerate(cs)}
+    def one():
+        H, W = int(rng.integers(8, 13)), int(rng.integers(8, 13)); x = np.zeros((H, W), int); occ = np.zeros((H+2, W+2), bool)
+        for c in cs:
+            n = int(rng.integers(1, 3))
+            for _ in range(20):
+                yy, xx = int(rng.integers(2, H-n-1)), int(rng.integers(2, W-n-1))
+                if occ[yy:yy+n+2, xx:xx+n+2].any(): continue
+                occ[yy+1:yy+n+1, xx+1:xx+n+1] = True; x[yy:yy+n, xx:xx+n] = c; break
+        y = x.copy(); hits = np.zeros(x.shape, int)
+        for cells in comps(x, 0, True, True):
+            d = plan[int(x[cells[0]])]
+            if d:
+                r = x.copy(); ray_from(x, cells, d, r); hits += (r != x); ray_from(x, cells, d, y)
+        return (x, y) if hits.max() <= 1 else None   # лучи не пересекаются — пример понятный
+    for _ in range(100):
+        r = [one() for _ in range(4)]
+        if all(p is not None for p in r): return r
+    return None
+
+# ---------------------------------------------------------------- 21. Такая же фигура
+@lesson('такая же фигура',
+        'Есть фигура-образец (её цвет всегда один и тот же). Найди все другие фигуры точно такой же формы, '
+        'какого бы цвета они ни были, и перекрась их — обычно в цвет образца или в особый цвет. '
+        'Фигуры другой формы не трогай.')
+def learn_sameshape(pairs):
+    if not all(a.shape == b.shape for a, b in pairs): return []
+    common = set.intersection(*[set(np.unique(a).tolist()) for a, _ in pairs]) - {0}
+    tcols = set().union(*[set(np.unique(b[a != b]).tolist()) for a, b in pairs]) - {0}
+    out = []
+    for ref in sorted(common):
+        for t in sorted(tcols) + ['цвет образца']:
+            def f(g, ref=ref, t=t):
+                ps = comps(g, 0, True, True); R = [p for p in ps if g[p[0]] == ref]
+                if not R: return None
+                masks = {(m.shape, m.tobytes()) for m in (mask_of(p)[0] for p in R)}; r = g.copy(); hit = False
+                for p in ps:
+                    if g[p[0]] == ref: continue
+                    m = mask_of(p)[0]
+                    if (m.shape, m.tobytes()) in masks:
+                        for c in p: r[c] = ref if t == 'цвет образца' else t
+                        hit = True
+                return r if hit else None
+            if fits(f, pairs): out.append((f'фигуры той же формы, что образец цвета {ref}, перекрасить в {t}', f))
+    return out
+
+@generator('такая же фигура')
+def gen_sameshape(rng):
+    ref, t = (int(v) for v in rng.choice(range(1, 10), 2, replace=False)); same_col = bool(rng.integers(2))
+    def one():
+        n = 3; S = rng.random((n, n)) < .6; S[0, 0] = S[-1, -1] = True
+        if len(comps(S.astype(int), 0, True, True)) != 1: return None
+        H, W = int(rng.integers(9, 14)), int(rng.integers(9, 14)); x = np.zeros((H, W), int); occ = np.zeros((H+2, W+2), bool); y = None
+        items = [('ref', S)] + [('same', S)] * int(rng.integers(1, 3)) + [('other', None)] * int(rng.integers(1, 3))
+        y = np.zeros((H, W), int)
+        for kind, M in items:
+            for _ in range(30):
+                yy, xx = int(rng.integers(0, H-n+1)), int(rng.integers(0, W-n+1))
+                if occ[yy:yy+n+2, xx:xx+n+2].any(): continue
+                occ[yy+1:yy+n+1, xx+1:xx+n+1] = True; break
+            else: return None
+            if kind == 'other':
+                M = rng.random((n, n)) < .6; M[0, 0] = True
+                if np.array_equal(M, S) or len(comps(M.astype(int), 0, True, True)) != 1: return None
+            col = ref if kind == 'ref' else [q for q in range(1, 10) if q not in (ref, t)][int(rng.integers(7))]
+            x[yy:yy+n, xx:xx+n][M] = col
+            y[yy:yy+n, xx:xx+n][M] = (ref if same_col else t) if kind == 'same' else col
+        return x, y
+    for _ in range(100):
+        r = [one() for _ in range(4)]
+        if all(p is not None for p in r): return r
+    return None
+
 # ---------------------------------------------------------------- проверка и объединение
 LOOKUP_LAST = ('признак → ответ',)
 
