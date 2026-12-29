@@ -1,2 +1,4 @@
 решено: 86/109 = 78.9%  за 655 с; бюджет 20 с на задачу
 не решено: phone-10-long-repeat phone-10-long phone-5-long-repeat phone-5-long phone-9-long-repeat phone-9-long univ_2-long-repeat univ_2-long univ_2 univ_2_short univ_3-long-repeat univ_4-long-repeat univ_4-long univ_4 univ_4_short univ_5-long-repeat univ_5-long univ_5 univ_5_short univ_6-long-repeat univ_6-long univ_6 univ_6_short
+решено: 87/109 = 79.8%  за 670 с; бюджет 20 с на задачу
+не решено: phone-10-long-repeat phone-10-long phone-5-long-repeat phone-5-long phone-9-long-repeat phone-9-long univ_2-long-repeat univ_2-long univ_2 univ_3-long-repeat univ_4-long-repeat univ_4-long univ_4 univ_4_short univ_5-long-repeat univ_5-long univ_5 univ_5_short univ_6-long-repeat univ_6-long univ_6 univ_6_short

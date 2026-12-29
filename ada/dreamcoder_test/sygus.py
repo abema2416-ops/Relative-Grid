@@ -149,6 +149,21 @@ def concat_solve(path,budget=20.0):
         frontier=nxt[:3000]
     cand=sorted(cands.items(),key=lambda kv:kv[1][0])
     allidx=list(range(n))
+    # быстрый кент «прямое условие» до обычной склейки: ite(contains(переменная, постоянная), A, B)
+    if any(isinstance(p,list) and p[0]=='ite' for (ty,prods) in nts.values() for p in prods) and any(isinstance(p,list) and p[0]=='str.contains' for (ty,prods) in nts.values() for p in prods):
+        tq=time.time()
+        varvecs=[(vec,e) for vec,(sz,e) in cands.items() if not e.startswith('"') and not e.startswith('(')]
+        for vec,e in varvecs:
+            for a in lits:
+                s_=vals[a]
+                if not s_ or time.time()-t0>budget*0.35: continue
+                bv=tuple(s_ in v for v in vec)
+                if not 0<sum(bv)<n: continue
+                I=[i for i in range(n) if bv[i]]; J=[i for i in range(n) if not bv[i]]
+                A=_concat(cand,target,I,t0,min(budget*0.35,(time.time()-t0)+1.0))
+                if not A: continue
+                B=_concat(cand,target,J,t0,min(budget*0.35,(time.time()-t0)+2.0))
+                if B: return f'(ite (str.contains {e} {a}) {A} {B})'
     r1=_concat(cand,target,allidx,t0,budget*0.8)
     if r1: return r1
     # склейка с условием: ite(b, A, B), если в грамматике есть ite
@@ -159,13 +174,26 @@ def concat_solve(path,budget=20.0):
     for k in boolnt:
         for vec,(sz,e) in bank[k].items():
             if 0<sum(vec)<n: bools.append((sz,vec,e))
+    # кент «прямое условие»: contains/prefixof/suffixof(переменная, постоянная) — строится сразу, без перебора
+    if any(isinstance(p,list) and p[0] in ('str.contains','str.prefixof','str.suffixof') for (ty,prods) in nts.values() for p in prods):
+        varvecs=[(vec,e) for vec,(sz,e) in cands.items() if not e.startswith('"') and not e.startswith('(')]
+        for vec,e in varvecs:
+            for a in lits:
+                s_=vals[a]
+                if not s_: continue
+                for op,fn in (('str.contains',lambda x,y:y in x),('str.prefixof',lambda x,y:x.startswith(y)),('str.suffixof',lambda x,y:x.endswith(y))):
+                    bv=tuple(fn(v,s_) for v in vec)
+                    if 0<sum(bv)<n:
+                        ex=f'({op} {e} {a})' if op=='str.contains' else f'({op} {a} {e})'
+                        bools.append((1,bv,ex))
     bools.sort()
-    for sz,vec,e in bools[:200]:
+    for sz,vec,e in bools[:300]:
         if time.time()-t0>budget: return None
         I=[i for i in range(n) if vec[i]]; J=[i for i in range(n) if not vec[i]]
-        A=_concat(cand,target,I,t0,budget); 
+        t1=time.time(); lim=min(budget, (t1-t0)+max(0.3,(budget-(t1-t0))/8))
+        A=_concat(cand,target,I,t0,lim)
         if not A: continue
-        B=_concat(cand,target,J,t0,budget)
+        B=_concat(cand,target,J,t0,min(budget,(time.time()-t0)+max(0.3,(budget-(time.time()-t0))/4)))
         if B: return f'(ite {e} {A} {B})'
     return None
 if __name__=='__main__':

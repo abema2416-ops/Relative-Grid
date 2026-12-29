@@ -91,7 +91,7 @@
 "univ_2-long-repeat": null,
 "univ_2-long": null,
 "univ_2": null,
-"univ_2_short": null,
+"univ_2_short": "(ite (str.contains col2 \"USA\") (str.++ col1 (str.++ \",\" (str.++ \" \" col2))) (str.++ (str.++ col1 \",\") (str.++ \" \" (str.++ col2 (str.++ \",\" (str.++ \" \" \"USA\"))))))",
 "univ_3-long-repeat": null,
 "univ_3-long": "(str.++ (str.replace col2 (str.++ \" \" \"USA\") (str.at \" \" 1)) (str.++ (ite (str.suffixof \"USA\" col2) \" \" \",\") (str.replace \"USA\" (int.to.str (str.indexof col2 \"USA\" 0)) \" \")))",
 "univ_3": "(str.++ (str.replace col2 (str.++ \" \" \"USA\") (str.at \" \" 1)) (str.++ (ite (str.suffixof \"USA\" col2) \" \" \",\") (str.replace \"USA\" (int.to.str (str.indexof col2 \"USA\" 0)) \" \")))",
