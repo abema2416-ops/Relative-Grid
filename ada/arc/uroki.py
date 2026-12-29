@@ -1,0 +1,1036 @@
+# Уроки для Ады: не зубрёжка ответов, а понимание метода.
+# Каждый урок = 1) объяснение простыми словами (что увидеть, какой метод, какой тип решения),
+#               2) метод, который сам подбирает свои параметры по учебным парам задачи,
+#               3) генератор НОВЫХ похожих задач (другие размеры, цвета, места, параметры).
+# Ада сдаёт урок, только если решает 100% свежих похожих задач, которых никто раньше не видел.
+# Ответы настоящих задач ARC в уроки не вписаны: проверка на них — отдельный экзамен.
+import itertools
+import numpy as np
+from arc import safe
+
+LESSONS = []
+
+def lesson(name, explain):
+    def deco(learn):
+        LESSONS.append({'имя': name, 'объяснение': explain, 'learn': learn, 'gen': None})
+        return learn
+    return deco
+
+def generator(name):
+    def deco(g):
+        [L for L in LESSONS if L['имя'] == name][0]['gen'] = g
+        return g
+    return deco
+
+def eq(a, b):
+    return a is not None and a.shape == b.shape and np.array_equal(a, b)
+
+def fits(f, pairs):
+    return all(eq(safe(f, a), b) for a, b in pairs)
+
+def I(x):
+    return np.asarray(x, np.int16)
+
+def comps(g, bg=0, diag=False, by_color=True):
+    """Связные куски: одного цвета (by_color) или любого не-фона."""
+    H, W = g.shape; seen = np.zeros(g.shape, bool); out = []
+    nb = [(-1, 0), (1, 0), (0, -1), (0, 1)] + ([(-1, -1), (-1, 1), (1, -1), (1, 1)] if diag else [])
+    for y in range(H):
+        for x in range(W):
+            if seen[y, x] or g[y, x] == bg: continue
+            c0 = g[y, x]; st = [(y, x)]; seen[y, x] = True; cells = []
+            while st:
+                a, b = st.pop(); cells.append((a, b))
+                for dy, dx in nb:
+                    c, d = a+dy, b+dx
+                    if 0 <= c < H and 0 <= d < W and not seen[c, d] and g[c, d] != bg and (not by_color or g[c, d] == c0):
+                        seen[c, d] = True; st.append((c, d))
+            out.append(cells)
+    return out
+
+# ---------------------------------------------------------------- 1. Панели и логика
+def split(g):
+    """Все способы разрезать картинку на одинаковые панели: по линиям-разделителям или поровну."""
+    H, W = g.shape; res = {}
+    for axis in (0, 1):
+        n = H if axis == 0 else W
+        line = (lambda i: g[i, :]) if axis == 0 else (lambda i: g[:, i])
+        for c in set(np.unique(g).tolist()) - {0}:
+            lines = [i for i in range(n) if np.all(line(i) == c)]
+            if not lines or len(lines) >= n - 1: continue
+            cuts = [-1] + lines + [n]; parts = []
+            for a, b in zip(cuts, cuts[1:]):
+                if b - a > 1: parts.append(g[a+1:b, :] if axis == 0 else g[:, a+1:b])
+            if len(parts) >= 2 and len({p.shape for p in parts}) == 1:
+                res[f'разделитель-{"строки" if axis == 0 else "столбцы"} цвета {c}'] = parts
+        for k in (2, 3, 4):
+            if n % k == 0:
+                m = n // k
+                res[f'поровну-{k}-{"по высоте" if axis == 0 else "по ширине"}'] = [g[i*m:(i+1)*m, :] if axis == 0 else g[:, i*m:(i+1)*m] for i in range(k)]
+    return res
+
+OPS = {'И': lambda a, b: a & b, 'ИЛИ': lambda a, b: a | b, 'ИЛИ-только-одно': lambda a, b: a ^ b,
+       'НИ одного': lambda a, b: ~(a | b), 'первое без второго': lambda a, b: a & ~b,
+       'второе без первого': lambda a, b: b & ~a, 'не оба': lambda a, b: ~(a & b)}
+
+def _kinds(pairs, k=None):
+    ks = None
+    for a, b in pairs:
+        s = {n for n, p in split(a).items() if p[0].shape == b.shape and (k is None or len(p) == k)}
+        ks = s if ks is None else ks & s
+    return sorted(ks or [])
+
+@lesson('панели и логика',
+        'Картинка разрезана линией (или ровно пополам) на две одинаковые панели. Смотри не на рисунок, а на '
+        '«где закрашено». Ответ — клетка закрашена, если: в обеих панелях (И), хотя бы в одной (ИЛИ), ровно в одной, '
+        'ни в одной... Выбери правило и цвет, которые подходят ко ВСЕМ примерам. Если панелей больше двух — '
+        'их накладывают одну на другую по очереди, и верхняя закрывает нижние.')
+def learn_panels(pairs):
+    out = []
+    ocols = sorted(set().union(*[set(np.unique(b).tolist()) for _, b in pairs]))
+    for kind in _kinds(pairs, 2):
+        for opn, op in OPS.items():
+            for c in ocols:
+                for ob in ocols:
+                    if c == ob: continue
+                    def f(g, kind=kind, op=op, c=c, ob=ob):
+                        p = split(g).get(kind)
+                        if p is None or len(p) != 2: return None
+                        return np.where(op(p[0] != 0, p[1] != 0), c, ob).astype(np.int16)
+                    if fits(f, pairs): out.append((f'панели «{kind}»: {opn} → цвет {c}', f))
+                if out: return out
+    for kind in _kinds(pairs):
+        k = len(split(pairs[0][0])[kind])
+        if k > 4: continue
+        for order in itertools.permutations(range(k)):
+            def f(g, kind=kind, order=order):
+                p = split(g).get(kind)
+                if p is None or len(p) != len(order): return None
+                r = p[order[-1]].copy()
+                for i in reversed(order[:-1]): r = np.where(p[i] != 0, p[i], r)
+                return r
+            if fits(f, pairs): return [(f'панели «{kind}» наложены, сверху {order[0]+1}-я', f)]
+    return out
+
+@generator('панели и логика')
+def gen_panels(rng):
+    H, W = rng.integers(3, 7), rng.integers(3, 7); axis = rng.integers(2); sep = rng.integers(2)
+    ca, cb, cs, co = rng.choice(range(1, 10), 4, replace=False)
+    opn = rng.choice(list(OPS)); op = OPS[opn]
+    def one():
+        A = (rng.random((H, W)) < 0.5); B = (rng.random((H, W)) < 0.5)
+        pa, pb = np.where(A, ca, 0), np.where(B, cb, 0)
+        mid = [np.full((H, 1) if axis else (1, W), cs)] if sep else []
+        x = np.concatenate([pa] + mid + [pb], axis=1 if axis else 0)
+        return x, np.where(op(A, B), co, 0)
+    return [one() for _ in range(4)]
+
+# ---------------------------------------------------------------- 2. Выбрать панель
+SEL = {
+    'та, что не похожа на остальные': lambda ps: [i for i in range(len(ps)) if sum(np.array_equal(ps[i], q) for q in ps) == 1],
+    'больше всего закрашенных клеток': lambda ps: [int(np.argmax([np.count_nonzero(p) for p in ps]))],
+    'меньше всего закрашенных клеток': lambda ps: [int(np.argmin([np.count_nonzero(p) for p in ps]))],
+    'больше всего цветов': lambda ps: [int(np.argmax([len(set(np.unique(p).tolist()) - {0}) for p in ps]))],
+    'симметричная': lambda ps: [i for i, p in enumerate(ps) if np.array_equal(p, p[:, ::-1])],
+    'несимметричная': lambda ps: [i for i, p in enumerate(ps) if not np.array_equal(p, p[:, ::-1])],
+}
+
+@lesson('выбрать панель',
+        'Картинка состоит из одинаковых по размеру панелей, а ответ — одна из них. Найди признак, по которому '
+        'её выбирают: всегда одно место (первая, вторая...) или особая — не похожая на другие, самая закрашенная, '
+        'самая пустая, самая пёстрая, единственная симметричная. Признак должен работать во всех примерах.')
+def learn_select(pairs):
+    out = []
+    for kind in _kinds(pairs):
+        k = len(split(pairs[0][0])[kind])
+        for i in range(k):
+            f = (lambda kind, i: lambda g: (lambda p: p[i] if p and len(p) > i else None)(split(g).get(kind)))(kind, i)
+            if fits(f, pairs): out.append((f'панель №{i+1} при разрезе «{kind}»', f))
+        for sn, s in SEL.items():
+            def f(g, kind=kind, s=s):
+                p = split(g).get(kind)
+                if not p: return None
+                idx = s(p)
+                return p[idx[0]] if len(idx) == 1 else None
+            if fits(f, pairs): out.append((f'панель «{sn}» при разрезе «{kind}»', f))
+        if out: return out[:2]
+    return out
+
+@generator('выбрать панель')
+def gen_select(rng):
+    k = int(rng.integers(2, 5)); h, w = int(rng.integers(2, 5)), int(rng.integers(2, 5)); axis = rng.integers(2)
+    sep = rng.integers(2); cs = int(rng.integers(1, 10)); rule = rng.choice(['место', 'не похожа', 'больше'] if k >= 3 else ['место', 'больше'])
+    pos = int(rng.integers(k))
+    def one():
+        cols = [c for c in range(1, 10) if c != cs]
+        base = np.where(rng.random((h, w)) < 0.5, rng.choice(cols), 0)
+        ps = [np.where(rng.random((h, w)) < 0.5, rng.choice(cols), 0) for _ in range(k)]
+        if rule == 'не похожа':
+            ps = [base.copy() for _ in range(k)]; j = int(rng.integers(k)); d = base.copy()
+            while np.array_equal(d, base): d = np.where(rng.random((h, w)) < 0.5, rng.choice(cols), 0)
+            ps[j] = d; ans = d
+        elif rule == 'больше':
+            cnt = rng.choice(range(1, h*w), k, replace=False) if h*w-1 >= k else None
+            if cnt is None: return None
+            ps = []
+            for n in cnt:
+                m = np.zeros(h*w, int); m[rng.choice(h*w, int(n), replace=False)] = 1
+                ps.append(np.where(m.reshape(h, w), rng.choice(cols), 0))
+            ans = ps[int(np.argmax(cnt))]
+        else: ans = ps[pos]
+        parts = []
+        for i, p in enumerate(ps):
+            if i and sep: parts.append(np.full((h, 1) if axis else (1, w), cs))
+            parts.append(p)
+        return np.concatenate(parts, axis=1 if axis else 0), ans
+    r = [one() for _ in range(4)]
+    return None if any(x is None for x in r) else r
+
+# ---------------------------------------------------------------- 3. Признак → ответ
+def feats(g):
+    nz = g[g != 0]; vals, cnt = np.unique(nz, return_counts=True) if nz.size else (np.array([]), np.array([]))
+    ys, xs = np.nonzero(g)
+    mask = (g != 0)
+    if ys.size: mask = mask[ys.min():ys.max()+1, xs.min():xs.max()+1]
+    return {
+        'сколько цветов': len(vals),
+        'сколько закрашенных клеток': int(nz.size),
+        'сколько кусков': len(comps(g, 0, True, False)),
+        'сколько кусков (без диагоналей)': len(comps(g, 0, False, False)),
+        'симметрия лево-право': bool(np.array_equal(g, g[:, ::-1])),
+        'симметрия верх-низ': bool(np.array_equal(g, g[::-1, :])),
+        'самый частый цвет': int(vals[np.argmax(cnt)]) if len(vals) else 0,
+        'самый редкий цвет': int(vals[np.argmin(cnt)]) if len(vals) else 0,
+        'форма закрашенного': (mask.shape, mask.tobytes()),
+    }
+
+@lesson('признак → ответ',
+        'Иногда ответ зависит не от каждой клетки, а от одного признака всей картинки: сколько в ней цветов, '
+        'сколько закрашенных клеток или кусков, симметрична ли она, какой цвет главный, какая у неё форма. '
+        'Сравни примеры: найди один признак, у которого одинаковое значение всегда даёт одинаковый ответ. '
+        'Если признак — число n, ответ может быть полоской длиной n из главного цвета.')
+def learn_feature(pairs):
+    out = []
+    for name in ('сколько закрашенных клеток', 'сколько кусков', 'сколько кусков (без диагоналей)', 'сколько цветов'):
+        for orient in ('строка', 'столбец'):
+            for colr in ('самый частый цвет', 'самый редкий цвет'):
+                def f(g, name=name, orient=orient, colr=colr):
+                    fv = feats(g); n = fv[name]
+                    if n < 1: return None
+                    return np.full((1, n) if orient == 'строка' else (n, 1), fv[colr], np.int16)
+                if fits(f, pairs): out.append((f'полоска ({orient}) длиной «{name}», цвет — {colr}', f))
+    F = [feats(a) for a, _ in pairs]
+    outs = [b.tobytes() + bytes(b.shape) for _, b in pairs]
+    if len(set(outs)) >= 2:
+        for name in F[0]:
+            table = {}; ok = True
+            for fv, (a, b), o in zip(F, pairs, outs):
+                v = fv[name]
+                if v in table and table[v][0] != o: ok = False; break
+                table[v] = (o, b)
+            # доказательство правила: хотя бы одно значение признака встретилось дважды и дало тот же ответ
+            if not ok or len(table) < 2 or len(table) == len(pairs): continue
+            f = (lambda name, table: lambda g: (lambda v: table[v][1] if v in table else None)(feats(g)[name]))(name, table)
+            out.append((f'ответ по признаку «{name}»', f))
+    return out
+
+@generator('признак → ответ')
+def gen_feature(rng):
+    kind = rng.choice(['симметрия', 'цвета', 'полоска'])
+    H, W = int(rng.integers(3, 6)), int(rng.integers(3, 6))
+    oc = rng.choice(range(1, 10), 4, replace=False); NS = [int(v) for v in rng.choice([1, 2, 3], 2, replace=False)]
+    def one(i):
+        if kind == 'симметрия':
+            sym = (i % 2 == 0) if i < 3 else bool(rng.integers(2)); c = int(rng.integers(1, 10))
+            h = np.where(rng.random((H, (W+1)//2)) < 0.5, c, 0)
+            x = np.concatenate([h, h[:, ::-1][:, W % 2:]], axis=1)
+            if not sym:
+                while np.array_equal(x, x[:, ::-1]): x[rng.integers(H), rng.integers(W)] = c if rng.random() < .5 else 0
+            return x, I([[oc[0] if sym else oc[1]]])
+        if kind == 'цвета':
+            n = [NS[0], NS[1], NS[0]][i] if i < 3 else int(rng.choice(NS)); cs = rng.choice(range(1, 10), n, replace=False)
+            x = rng.choice(cs, (H, W))
+            return x, np.full((2, 2), oc[n])
+        c = int(rng.integers(1, 10)); n = int(rng.integers(1, min(H*W, 8)))
+        m = np.zeros(H*W, int); m[rng.choice(H*W, n, replace=False)] = c
+        return m.reshape(H, W), np.full((1, n), c)
+    return [one(i) for i in range(4)]
+
+# ---------------------------------------------------------------- 4. Строка за строкой
+def line_feats(r):
+    nz = np.nonzero(r)[0]
+    return {'одноцветная': bool(np.all(r == r[0])), 'где закрашено': tuple(nz.tolist()),
+            'набор цветов': tuple(sorted(set(r.tolist()) - {0})), 'сколько закрашено': int(nz.size),
+            'вся строка': r.tobytes()}
+
+@lesson('строка за строкой',
+        'Ответ собирается по строкам (или по столбцам): каждая строка ответа зависит только от своей строки '
+        'входа. Найди, что в строке важно — одноцветная ли она, где в ней закрашенная клетка, какие в ней цвета — '
+        'и составь таблицу «признак строки → строка ответа», одинаковую во всех примерах.')
+def learn_rows(pairs):
+    out = []
+    for axis in (0, 1):
+        P = pairs if axis == 0 else [(a.T, b.T) for a, b in pairs]
+        if not all(a.shape[0] == b.shape[0] for a, b in P): continue
+        for name in line_feats(P[0][0][0]):
+            table = {}; ok = True
+            for a, b in P:
+                for ra, rb in zip(a, b):
+                    v = line_feats(ra)[name]
+                    if v in table and not np.array_equal(table[v], rb): ok = False; break
+                    table[v] = rb
+                if not ok: break
+            if not ok or len(table) < 2: continue
+            def f(g, name=name, table=table, axis=axis):
+                G = g if axis == 0 else g.T; rows = []
+                for r in G:
+                    v = line_feats(r)[name]
+                    if v not in table: return None
+                    rows.append(table[v])
+                if len({len(r) for r in rows}) != 1: return None
+                R = np.array(rows, np.int16); return R if axis == 0 else R.T
+            if fits(f, pairs):
+                out.append((f'{"строка" if axis == 0 else "столбец"} за {"строкой" if axis == 0 else "столбцом"} по признаку «{name}»', f))
+    return out
+
+@generator('строка за строкой')
+def gen_rows(rng):
+    H, W = int(rng.integers(3, 6)), int(rng.integers(3, 6)); kind = rng.choice(['где', 'одноцветная'])
+    oc = rng.choice(range(1, 10), W + 2, replace=False); mark = int(rng.integers(1, 10)); tr = bool(rng.integers(2))
+    seen_pos = []
+    def one(test=False):
+        if kind == 'где':
+            pos = rng.choice(sorted(set(seen_pos)), size=H) if test else rng.integers(W, size=H)
+            seen_pos.extend(pos.tolist()); x = np.zeros((H, W), int); x[np.arange(H), pos] = mark
+            y = np.repeat(oc[pos][:, None], W, axis=1)
+        else:
+            cs = rng.choice(range(1, 10), 3, replace=False); x = rng.choice(cs, (H, W))
+            uni = rng.random(H) < 0.5; x[uni] = x[uni, :1]
+            for i in np.nonzero(~uni)[0]:
+                while np.all(x[i] == x[i, 0]): x[i, rng.integers(W)] = rng.choice(cs)
+            y = np.where(uni[:, None], oc[0], 0).repeat(W, axis=1)
+        return (x.T, y.T) if tr else (x, y)
+    return [one() for _ in range(3)] + [one(True)]
+
+# ---------------------------------------------------------------- 5. Роли цветов
+def roles(g, how):
+    v, c = np.unique(g, return_counts=True)
+    if how == 'по частоте': return [int(x) for x in v[np.lexsort((v, -c))]]
+    return [int(x) for x in v]
+
+@lesson('роли цветов',
+        'Цвета в разных примерах разные, но у каждого цвета есть роль: самый частый, второй, самый редкий '
+        '(или: постоянный цвет и «тот, что меняется»). Правило пишется не через «синий → красный», а через роли: '
+        '«частый становится цветом редкого, редкий исчезает». Так правило переносится на любые новые цвета.')
+def learn_roles(pairs):
+    out = []
+    if not all(a.shape == b.shape for a, b in pairs): return out
+    common = set.intersection(*[set(np.unique(a).tolist()) for a, _ in pairs])
+    systems = {'по частоте': lambda g: roles(g, 'по частоте'),
+               'постоянные и меняющиеся': lambda g: sorted(set(np.unique(g).tolist()) & common) + sorted(set(np.unique(g).tolist()) - common)}
+    for sn, R in systems.items():
+        Ls = [R(a) for a, _ in pairs]
+        if len({len(l) for l in Ls}) != 1: continue
+        k = len(Ls[0]); rule = {}; ok = True
+        for (a, b), L in zip(pairs, Ls):
+            for i, col in enumerate(L):
+                ys = np.unique(b[a == col])
+                if len(ys) != 1: ok = False; break
+                y = int(ys[0]); cand = {('роль', j) for j, cc in enumerate(L) if cc == y} | {('цвет', y)}
+                rule[i] = rule.get(i, cand) & cand
+                if not rule[i]: ok = False; break
+            if not ok: break
+        if not ok: continue
+        pick = {i: sorted(s, key=lambda t: t[0] != 'роль')[0] for i, s in rule.items()}
+        if all(pick[i] == ('роль', i) for i in pick): continue
+        def f(g, R=R, pick=pick, k=k):
+            L = R(g)
+            if len(L) != k: return None
+            r = g.copy()
+            for i, col in enumerate(L):
+                t, v = pick[i]; r[g == col] = L[v] if t == 'роль' else v
+            return r
+        if fits(f, pairs): out.append((f'роли цветов ({sn})', f)); return out
+    return out
+
+@generator('роли цветов')
+def gen_roles(rng):
+    H, W = int(rng.integers(3, 7)), int(rng.integers(3, 7)); perm = rng.permutation(3); kill = int(rng.integers(3))
+    def one():
+        cs = rng.choice(range(1, 10), 3, replace=False); n = H*W
+        counts = sorted(rng.choice(range(1, n), 2, replace=False))
+        a, b2 = counts[0], counts[1]
+        if b2 - a < 1 or n - b2 <= b2 - a or b2 - a <= a: return None
+        flat = np.array([cs[2]]*a + [cs[1]]*(b2-a) + [cs[0]]*(n-b2)); rng.shuffle(flat); x = flat.reshape(H, W)
+        L = roles(x, 'по частоте'); y = x.copy()
+        for i, col in enumerate(L): y[x == col] = 0 if i == kill else L[perm[i]]
+        return x, y
+    for _ in range(50):
+        r = [one() for _ in range(4)]
+        if all(t is not None for t in r): return r
+    return None
+
+# ---------------------------------------------------------------- 6. Куски по свойству
+def piece_feats(cells, g):
+    ys = [c[0] for c in cells]; xs = [c[1] for c in cells]; H, W = g.shape
+    h, w = max(ys)-min(ys)+1, max(xs)-min(xs)+1
+    # сначала грубые признаки «да/нет» (бритва Оккама), точный размер — последним
+    return {'одиночная клетка': len(cells) == 1,
+            'касается края': min(ys) == 0 or min(xs) == 0 or max(ys) == H-1 or max(xs) == W-1,
+            'прямоугольник': h*w == len(cells), 'горизонтальный': w > h, 'вертикальный': h > w,
+            'размер': len(cells)}
+
+@lesson('куски по свойству',
+        'Каждый кусок (связные клетки одного цвета) перекрашивается целиком, и новый цвет зависит от его '
+        'свойства: размера, того, одиночная ли это клетка, касается ли он края, прямоугольный ли он, лежит или стоит. '
+        'Попробуй считать соседями только стороны, а потом стороны и углы. Правило «свойство → цвет» должно '
+        'совпасть во всех примерах; если кусок не меняется — значит его свойство не входит в правило.')
+def learn_pieces(pairs):
+    out = []
+    if not all(a.shape == b.shape for a, b in pairs): return out
+    for diag in (False, True):
+        P = [(a, b, comps(a, 0, diag, True)) for a, b in pairs]
+        if any(not ps for _, _, ps in P): continue
+        for name in piece_feats(P[0][2][0], P[0][0]):
+            table = {}; ok = True
+            for a, b, ps in P:
+                if np.any((a == 0) & (b != 0)): ok = False; break
+                for cells in ps:
+                    ys = np.unique([b[y, x] for y, x in cells])
+                    if len(ys) != 1: ok = False; break
+                    col = int(a[cells[0]]); key = (col, piece_feats(cells, a)[name]); y = int(ys[0])
+                    if table.get(key, y) != y: ok = False; break
+                    table[key] = y
+                if not ok: break
+            if not ok or all(k[0] == v for k, v in table.items()): continue
+            def f(g, name=name, table=table, diag=diag):
+                r = g.copy()
+                for cells in comps(g, 0, diag, True):
+                    key = (int(g[cells[0]]), piece_feats(cells, g)[name])
+                    if key not in table:
+                        if any(k[0] == key[0] for k in table) and not isinstance(key[1], bool): return None
+                        continue
+                    for y, x in cells: r[y, x] = table[key]
+                return r
+            if fits(f, pairs): out.append((f'куски перекрашены по свойству «{name}»{" (с диагоналями)" if diag else ""}', f))
+    return out
+
+@generator('куски по свойству')
+def gen_pieces(rng):
+    H, W = int(rng.integers(6, 11)), int(rng.integers(6, 11)); c = int(rng.integers(1, 10))
+    t, e = rng.choice([x for x in range(1, 10) if x != c], 2, replace=False); kind = rng.choice(['одиночная', 'прямоугольник'])
+    def one():
+        x = np.zeros((H, W), int); y = x.copy(); occ = np.zeros((H+2, W+2), bool)
+        for _ in range(int(rng.integers(3, 6))):
+            if kind == 'одиночная': h, w = (1, 1) if rng.random() < .5 else ((1, 2) if rng.random() < .5 else (2, 1))
+            else: h, w = int(rng.integers(1, 4)), int(rng.integers(1, 4))
+            yy, xx = int(rng.integers(0, H-h+1)), int(rng.integers(0, W-w+1))
+            if occ[yy:yy+h+2, xx:xx+w+2].any(): continue
+            occ[yy+1:yy+h+1, xx+1:xx+w+1] = True; m = np.ones((h, w), bool)
+            if kind == 'прямоугольник' and h*w > 2 and rng.random() < .5: m[int(rng.integers(h)), int(rng.integers(w))] = False
+            if kind == 'прямоугольник' and not m[0].any(): m[0, 0] = True
+            x[yy:yy+h, xx:xx+w][m] = c
+        kinds = set()
+        for cells in comps(x, 0, False, True):
+            pf = piece_feats(cells, x); good = pf['одиночная клетка'] if kind == 'одиночная' else pf['прямоугольник']
+            kinds.add(good)
+            for a, b in cells: y[a, b] = t if good else c
+        return (x, y) if kinds == {True, False} else None
+    for _ in range(100):
+        r = [one() for _ in range(4)]
+        if all(p is not None for p in r): return r
+    return None
+
+# ---------------------------------------------------------------- 7. Мозаика из поворотов
+D4 = {'как есть': lambda g: g, 'зеркало лево-право': lambda g: g[:, ::-1], 'зеркало верх-низ': lambda g: g[::-1, :],
+      'поворот на 180°': lambda g: g[::-1, ::-1], 'поворот на 90°': lambda g: np.rot90(g, -1),
+      'поворот на 270°': lambda g: np.rot90(g, 1), 'по диагонали': lambda g: g.T, 'по другой диагонали': lambda g: np.rot90(g, 2).T}
+
+@lesson('мозаика из поворотов',
+        'Ответ больше входа в целое число раз и состоит из клеток-копий входа. Каждая копия — сам вход, '
+        'повёрнутый или отражённый, а иногда пустая. Найди для каждого места мозаики, какой поворот там стоит; '
+        'либо правило «копия стоит там, где во входе закрашена клетка» (картинка из самой себя).')
+def learn_mosaic(pairs):
+    out = []
+    a0, b0 = pairs[0]; H, W = a0.shape
+    if b0.shape[0] % H or b0.shape[1] % W: return out
+    ky, kx = b0.shape[0] // H, b0.shape[1] // W
+    if ky * kx < 2 or not all(b.shape == (a.shape[0]*ky, a.shape[1]*kx) for a, b in pairs): return out
+    plan = {}
+    for a, b in pairs:
+        h, w = a.shape
+        for i in range(ky):
+            for j in range(kx):
+                blk = b[i*h:(i+1)*h, j*w:(j+1)*w]
+                s = {n for n, T in D4.items() if eq(T(a), blk)} | ({'пусто'} if not blk.any() else set())
+                plan[(i, j)] = plan.get((i, j), s) & s
+    if all(plan.values()):
+        pick = {k: sorted(v, key=lambda n: list(D4).index(n) if n in D4 else 99)[0] for k, v in plan.items()}
+        def f(g, pick=pick):
+            h, w = g.shape; r = np.zeros((h*ky, w*kx), np.int16)
+            for (i, j), n in pick.items():
+                if n != 'пусто':
+                    blk = D4[n](g)
+                    if blk.shape != (h, w): return None
+                    r[i*h:(i+1)*h, j*w:(j+1)*w] = blk
+            return r
+        if fits(f, pairs): return [('мозаика: ' + ', '.join(pick[(i, j)] for i in range(ky) for j in range(kx)), f)]
+    if (ky, kx) == (H, W):
+        for inv in (False, True):
+            for n, T in D4.items():
+                def f(g, inv=inv, T=T):
+                    h, w = g.shape; r = np.zeros((h*h, w*w), np.int16); blk = T(g)
+                    if blk.shape != (h, w): return None
+                    for i in range(h):
+                        for j in range(w):
+                            if (g[i, j] != 0) != inv: r[i*h:(i+1)*h, j*w:(j+1)*w] = blk
+                    return r
+                if fits(f, pairs): return [(f'картинка из самой себя: копия «{n}» там, где {"пусто" if inv else "закрашено"}', f)]
+    return out
+
+@generator('мозаика из поворотов')
+def gen_mosaic(rng):
+    ky, kx = int(rng.integers(1, 4)), int(rng.integers(1, 4))
+    if ky * kx < 2: kx = 2
+    names = list(D4)[:4] + ['пусто']; plan = [[rng.choice(names) for _ in range(kx)] for _ in range(ky)]
+    if all(p == 'пусто' for row in plan for p in row): plan[0][0] = 'как есть'
+    h, w = int(rng.integers(2, 5)), int(rng.integers(2, 5))
+    def one():
+        x = rng.choice(range(10), (h, w)); y = np.zeros((h*ky, w*kx), int)
+        for i in range(ky):
+            for j in range(kx):
+                if plan[i][j] != 'пусто': y[i*h:(i+1)*h, j*w:(j+1)*w] = D4[plan[i][j]](x)
+        return x, y
+    return [one() for _ in range(4)]
+
+# ---------------------------------------------------------------- 8. Узор по диагоналям и лучи
+@lesson('узор и лучи',
+        'Видна только часть узора, а ответ — весь узор. Узор может повторяться по строкам, по столбцам или по '
+        'диагоналям: цвет клетки зависит от (строка + столбец) или (строка − столбец) по модулю шага. '
+        'Найди шаг по видимым клеткам и закрась всё. Другой случай: каждая цветная клетка пускает луч в одну '
+        'сторону до края; сторону находишь по примерам, иногда холст ответа больше входа.')
+def learn_lattice(pairs):
+    out = []
+    if all(a.shape == b.shape for a, b in pairs):
+        for kind, fn in (('строка+столбец', lambda y, x: y + x), ('строка−столбец', lambda y, x: y - x),
+                         ('строка', lambda y, x: y), ('столбец', lambda y, x: x)):
+            for k in range(2, 8):
+                def f(g, fn=fn, k=k):
+                    H, W = g.shape; C = {}
+                    for y in range(H):
+                        for x in range(W):
+                            if g[y, x]:
+                                r = fn(y, x) % k
+                                if C.get(r, g[y, x]) != g[y, x]: return None
+                                C[r] = g[y, x]
+                    if len(C) < k: return None
+                    return np.array([[C[fn(y, x) % k] for x in range(W)] for y in range(H)], np.int16)
+                if fits(f, pairs): return [(f'узор: цвет зависит от «{kind}» с шагом {k}', f)]
+    for s in (1, 2, 3):
+        if not all(b.shape == (a.shape[0]*s, a.shape[1]*s) for a, b in pairs): continue
+        for d in ((1, 1), (1, -1), (-1, 1), (-1, -1), (0, 1), (1, 0), (0, -1), (-1, 0)):
+            def f(g, s=s, d=d):
+                H, W = g.shape; r = np.zeros((H*s, W*s), np.int16); r[:H, :W] = g
+                for y, x in zip(*np.nonzero(g)):
+                    a, b = y + d[0], x + d[1]
+                    while 0 <= a < H*s and 0 <= b < W*s:
+                        if r[a, b] == 0: r[a, b] = g[y, x]
+                        a += d[0]; b += d[1]
+                return r
+            if fits(f, pairs): return [(f'лучи в сторону {d}, холст ×{s}', f)]
+    return out
+
+@generator('узор и лучи')
+def gen_lattice(rng):
+    if rng.random() < 0.5:
+        k = int(rng.integers(2, 6)); fn = [lambda y, x: y + x, lambda y, x: y - x][rng.integers(2)]
+        def one():
+            H, W = int(rng.integers(k+2, 10)), int(rng.integers(k+2, 10)); C = rng.choice(range(1, 10), k, replace=False)
+            y = np.array([[C[fn(a, b) % k] for b in range(W)] for a in range(H)]); x = y.copy()
+            m = rng.random((H, W)) < 0.55
+            x[m] = 0
+            for r in range(k):  # каждый остаток должен быть виден хотя бы раз
+                cells = [(a, b) for a in range(H) for b in range(W) if fn(a, b) % k == r]
+                a, b = cells[rng.integers(len(cells))]; x[a, b] = y[a, b]
+            return x, y
+        return [one() for _ in range(4)]
+    s = int(rng.integers(1, 3)); d = [(1, 1), (1, -1), (0, 1), (1, 0)][rng.integers(4)]
+    def one():
+        H, W = int(rng.integers(3, 6)), int(rng.integers(3, 6)); x = np.zeros((H, W), int)
+        for _ in range(int(rng.integers(1, 3))): x[rng.integers(H), rng.integers(W)] = rng.integers(1, 10)
+        r = np.zeros((H*s, W*s), int); r[:H, :W] = x
+        for y0, x0 in zip(*np.nonzero(x)):
+            a, b = y0 + d[0], x0 + d[1]
+            while 0 <= a < H*s and 0 <= b < W*s:
+                if r[a, b] == 0: r[a, b] = x[y0, x0]
+                a += d[0]; b += d[1]
+        return x, r
+    return [one() for _ in range(4)]
+
+# ---------------------------------------------------------------- 9. Штамп по цвету
+@lesson('штамп по цвету',
+        'Вокруг каждой цветной клетки появляется один и тот же маленький узор, и узор зависит только от её цвета '
+        '(красная получает одно, синяя другое, а какая-то — ничего). Посмотри на клетки вокруг каждой метки во всех '
+        'примерах: что вокруг меток одного цвета всегда одинаково — это и есть штамп этого цвета.')
+def learn_stamp(pairs):
+    if not all(a.shape == b.shape for a, b in pairs): return []
+    for R in (1, 2):
+        T = {}
+        for a, b in pairs:
+            H, W = a.shape
+            for y, x in zip(*np.nonzero(a)):
+                c = int(a[y, x]); d = T.setdefault(c, {})
+                for dy in range(-R, R+1):
+                    for dx in range(-R, R+1):
+                        yy, xx = y+dy, x+dx
+                        if not (0 <= yy < H and 0 <= xx < W): continue
+                        if (dy or dx) and a[yy, xx] != 0: continue
+                        d.setdefault((dy, dx), set()).add(int(b[yy, xx]))
+        st = {c: {o: next(iter(v)) for o, v in d.items() if len(v) == 1 and next(iter(v)) != 0 and o != (0, 0)} for c, d in T.items()}
+        keep = {c: next(iter(d[(0, 0)])) if len(d.get((0, 0), ())) == 1 else c for c, d in T.items()}
+        if not any(st.values()): continue
+        def f(g, st=st, keep=keep, R=R):
+            H, W = g.shape; r = g.copy()
+            for y, x in zip(*np.nonzero(g)):
+                c = int(g[y, x])
+                if c not in st: return None
+                r[y, x] = keep[c]
+                for (dy, dx), v in st[c].items():
+                    yy, xx = y+dy, x+dx
+                    if 0 <= yy < H and 0 <= xx < W and g[yy, xx] == 0: r[yy, xx] = v
+            return r
+        if fits(f, pairs): return [(f'штамп вокруг каждой метки по её цвету (радиус {R})', f)]
+    return []
+
+@generator('штамп по цвету')
+def gen_stamp(rng):
+    k = int(rng.integers(1, 4)); cols = rng.choice(range(1, 10), k + 3, replace=False); R = int(rng.integers(1, 3))
+    offs = [(dy, dx) for dy in range(-R, R+1) for dx in range(-R, R+1) if dy or dx]
+    st = {}
+    for i in range(k):
+        sel = rng.choice(len(offs), int(rng.integers(2, 5)), replace=False)
+        st[int(cols[i])] = {offs[j]: int(rng.choice(cols[k:])) for j in sel}
+    quiet = int(cols[k]) if rng.random() < .5 else None
+    seedc = list(st) + ([quiet] if quiet else [])
+    def one():
+        H, W = int(rng.integers(7, 12)), int(rng.integers(7, 12)); x = np.zeros((H, W), int); pts = []
+        for _ in range(30):
+            y0, x0 = int(rng.integers(R, H-R)), int(rng.integers(R, W-R))  # учитель показывает штамп целиком
+            if all(max(abs(y0-a), abs(x0-b)) > 2*R for a, b in pts): pts.append((y0, x0))
+            if len(pts) >= 4: break
+        if len(pts) < len(seedc): return None
+        order = list(rng.permutation(seedc))
+        for i, (y0, x0) in enumerate(pts): x[y0, x0] = order[i % len(order)]
+        y = x.copy()
+        for y0, x0 in pts:
+            for (dy, dx), v in st.get(int(x[y0, x0]), {}).items():
+                if 0 <= y0+dy < H and 0 <= x0+dx < W: y[y0+dy, x0+dx] = v
+        return x, y
+    for _ in range(50):
+        r = [one() for _ in range(4)]
+        if all(p is not None for p in r): return r
+    return None
+
+# ---------------------------------------------------------------- 10. Ближайший цвет
+@lesson('ближайший цвет',
+        'Есть большие куски (стены, блоки) и мелкие метки одного цвета. Каждая метка перекрашивается в цвет того '
+        'большого куска, который к ней ближе всего. Расстояние — сколько шагов до ближайшей клетки куска.')
+def learn_nearest(pairs):
+    if not all(a.shape == b.shape for a, b in pairs): return []
+    ms = None
+    for a, b in pairs:
+        ch = set(np.unique(a[a != b]).tolist()); ms = ch if ms is None else ms & ch
+    out = []
+    for m in sorted(ms or []):
+        for metric in ('прямые шаги', 'шаги с диагоналями'):
+            def f(g, m=m, metric=metric):
+                big = [(cells, int(g[cells[0]])) for cells in comps(g, 0, False, True) if g[cells[0]] != m and len(cells) >= 2]
+                if not big: return None
+                r = g.copy()
+                for y, x in zip(*np.nonzero(g == m)):
+                    best = []
+                    for cells, c in big:
+                        if metric == 'прямые шаги': d = min(abs(y-a)+abs(x-b) for a, b in cells)
+                        else: d = min(max(abs(y-a), abs(x-b)) for a, b in cells)
+                        best.append((d, c))
+                    best.sort(); 
+                    if len(best) > 1 and best[0][0] == best[1][0] and best[0][1] != best[1][1]: return None
+                    r[y, x] = best[0][1]
+                return r
+            if fits(f, pairs): out.append((f'метки цвета {m} берут цвет ближайшего большого куска ({metric})', f)); return out
+    return out
+
+@generator('ближайший цвет')
+def gen_nearest(rng):
+    m = int(rng.integers(1, 10)); walls = bool(rng.integers(2))
+    def one():
+        H, W = int(rng.integers(8, 13)), int(rng.integers(8, 13)); cs = [c for c in rng.permutation(range(1, 10)) if c != m][:2]
+        x = np.zeros((H, W), int)
+        if walls: x[:, 0] = cs[0]; x[:, -1] = cs[1]
+        else:
+            x[1:3, 1:3] = cs[0]; x[H-3:H-1, W-3:W-1] = cs[1]
+        y = x.copy(); big = [(list(zip(*np.nonzero(x == c))), c) for c in cs]
+        for _ in range(int(rng.integers(3, 7))):
+            a, b = int(rng.integers(H)), int(rng.integers(W))
+            if x[a, b] or (a > 0 and x[a-1, b]) or (b > 0 and x[a, b-1]) or (a < H-1 and x[a+1, b]) or (b < W-1 and x[a, b+1]): continue
+            ds = sorted((min(abs(a-p)+abs(b-q) for p, q in cells), c) for cells, c in big)
+            if ds[0][0] == ds[1][0]: continue
+            x[a, b] = m; y[a, b] = ds[0][1]
+        return (x, y) if (x == m).any() else None
+    for _ in range(50):
+        r = [one() for _ in range(4)]
+        if all(p is not None for p in r): return r
+    return None
+
+# ---------------------------------------------------------------- 11. Цвет-признак → заливка
+def color_feats(g):
+    ps = [(len(c), int(g[c[0]])) for c in comps(g, 0, True, True)]
+    if not ps: return {}
+    nz = g[g != 0]; v, n = np.unique(nz, return_counts=True)
+    per = {}
+    for s_, c in ps: per[c] = per.get(c, 0) + 1
+    uniq = [c for c, k in per.items() if k == 1]
+    return {'цвет самого большого куска': max(ps)[1] if sum(1 for p in ps if p[0] == max(ps)[0]) == 1 else None,
+            'цвет самого маленького куска': min(ps)[1] if sum(1 for p in ps if p[0] == min(ps)[0]) == 1 else None,
+            'цвет, у которого больше всего кусков': max(per, key=per.get) if list(per.values()).count(max(per.values())) == 1 else None,
+            'самый частый цвет': int(v[np.argmax(n)]) if list(n).count(n.max()) == 1 else None,
+            'самый редкий цвет': int(v[np.argmin(n)]) if list(n).count(n.min()) == 1 else None,
+            'цвет единственного куска своего цвета': uniq[0] if len(uniq) == 1 else None}
+
+@lesson('цвет-признак → заливка',
+        'Ответ — маленькая картинка одного цвета, а размер у неё всегда одинаковый. Вопрос только: какой цвет? '
+        'Это цвет с особой ролью: самого большого куска, самого маленького, цвета, кусков которого больше всего, '
+        'или цвета, который встречается одним куском. Найди роль, которая верна во всех примерах.')
+def learn_colorfill(pairs):
+    shapes = {b.shape for _, b in pairs}
+    if len(shapes) != 1 or not all(len(np.unique(b)) == 1 for _, b in pairs): return []
+    shp = shapes.pop(); out = []
+    for name in color_feats(pairs[0][0]):
+        def f(g, name=name):
+            c = color_feats(g).get(name)
+            return None if c is None else np.full(shp, c, np.int16)
+        if fits(f, pairs): out.append((f'картинка {shp[0]}×{shp[1]} цвета «{name}»', f))
+    return out
+
+@generator('цвет-признак → заливка')
+def gen_colorfill(rng):
+    rule = rng.choice(['цвет самого большого куска', 'цвет, у которого больше всего кусков']); shp = (int(rng.integers(1, 4)), int(rng.integers(1, 4)))
+    def one():
+        H, W = int(rng.integers(8, 13)), int(rng.integers(8, 13)); x = np.zeros((H, W), int)
+        cs = rng.choice(range(1, 10), 3, replace=False); occ = np.zeros((H+2, W+2), bool)
+        for i, c in enumerate(cs):
+            for _ in range(int(rng.integers(1, 4))):
+                h, w = int(rng.integers(1, 4)), int(rng.integers(1, 4)); yy, xx = int(rng.integers(0, H-h+1)), int(rng.integers(0, W-w+1))
+                if occ[yy:yy+h+2, xx:xx+w+2].any(): continue
+                occ[yy+1:yy+h+1, xx+1:xx+w+1] = True; x[yy:yy+h, xx:xx+w] = c
+        c = color_feats(x).get(rule)
+        return None if c is None else (x, np.full(shp, c))
+    for _ in range(200):
+        r = [one() for _ in range(4)]
+        if all(p is not None for p in r): return r
+    return None
+
+# ---------------------------------------------------------------- 12. Продолжить период
+def period(a, axis):
+    n = a.shape[axis]
+    for p in range(1, n):
+        if all(np.array_equal(np.take(a, i, axis), np.take(a, i+p, axis)) for i in range(n-p)): return p
+    return n
+
+@lesson('продолжить период',
+        'Вход — кусок повторяющегося узора, ответ — тот же узор, только другого размера (длиннее, шире). '
+        'Найди самый короткий шаг, через который строки повторяются, и такой же шаг для столбцов, '
+        'и продолжи узор до размера ответа. Если цвета в ответе другие — выучи замену цветов.')
+def learn_period(pairs):
+    from arc import learn_colormap, apply_map
+    rules = []
+    shapes = {b.shape for _, b in pairs}
+    for ky in (1, 1.5, 2, 3):
+        for kx in (1, 1.5, 2, 3):
+            if (ky, kx) == (1, 1): continue
+            if all(b.shape == (a.shape[0]*ky, a.shape[1]*kx) for a, b in pairs):
+                rules.append((f'×{ky} по высоте, ×{kx} по ширине', (lambda ky, kx: lambda g: (int(g.shape[0]*ky), int(g.shape[1]*kx)))(ky, kx)))
+    if len(shapes) == 1: rules.append(('постоянный размер', lambda g, s=next(iter(shapes)): s))
+    for rn, size in rules:
+        def f0(g, size=size):
+            p, q = period(g, 0), period(g, 1); H, W = size(g)
+            return np.array([[g[y % p, x % q] for x in range(W)] for y in range(H)], np.int16)
+        outs = [safe(f0, a) for a, _ in pairs]
+        if any(o is None or o.shape != b.shape for o, (_, b) in zip(outs, pairs)): continue
+        if all(np.array_equal(o, b) for o, (_, b) in zip(outs, pairs)): return [(f'продолжить период ({rn})', f0)]
+        M = learn_colormap([(o, b) for o, (_, b) in zip(outs, pairs)])
+        if M:
+            f = (lambda f0, M: lambda g: (lambda r: apply_map(r, M) if r is not None else None)(f0(g)))(f0, M)
+            if fits(f, pairs): return [(f'продолжить период ({rn}) и заменить цвета', f)]
+    return []
+
+@generator('продолжить период')
+def gen_period(rng):
+    ky = [1.5, 2][rng.integers(2)]; axis = rng.integers(2); recol = bool(rng.integers(2))
+    c1, c2 = (int(v) for v in rng.choice(range(1, 10), 2, replace=False))
+    def one():
+        p = int(rng.integers(2, 4)); w = int(rng.integers(2, 5))
+        tile = np.where(rng.random((p, w)) < 0.5, c1, 0)
+        while len(np.unique(tile, axis=0)) < p: tile = np.where(rng.random((p, w)) < 0.5, c1, 0)
+        H = 2*p if ky == 1.5 else p + int(rng.integers(1, p+1))
+        x = np.array([tile[i % p] for i in range(H)]); y = np.array([tile[i % p] for i in range(int(H*ky))])
+        if recol: y = np.where(y == c1, c2, y)
+        return (x.T, y.T) if axis else (x, y)
+    return [one() for _ in range(4)]
+
+# ---------------------------------------------------------------- 13. Выделить особенное
+def special(g):
+    ps = comps(g, 0, True, False)
+    if len(ps) < 2: return {}
+    info = []
+    for cells in ps:
+        cols = tuple(sorted({int(g[c]) for c in cells}))
+        ys = [c[0] for c in cells]; xs = [c[1] for c in cells]
+        m = np.zeros((max(ys)-min(ys)+1, max(xs)-min(xs)+1), bool)
+        for a, b in cells: m[a-min(ys), b-min(xs)] = True
+        info.append((cells, cols, len(cells), (m.shape, m.tobytes())))
+    res = {}
+    def uniq(key):
+        vals = [key(i) for i in info]; idx = [k for k, v in enumerate(vals) if vals.count(v) == 1]
+        return info[idx[0]][0] if len(idx) == 1 else None
+    res['с особым цветом'] = uniq(lambda i: i[1])
+    res['с особой формой'] = uniq(lambda i: i[3])
+    sz = [i[2] for i in info]
+    res['самый большой'] = info[sz.index(max(sz))][0] if sz.count(max(sz)) == 1 else None
+    res['самый маленький'] = info[sz.index(min(sz))][0] if sz.count(min(sz)) == 1 else None
+    return res
+
+@lesson('выделить особенное',
+        'Среди нескольких кусков один особенный: единственный своего цвета, единственный своей формы, самый большой '
+        'или самый маленький. Ответ — только он: вырезанный отдельно или оставленный на месте, а остальное стёрто; '
+        'иногда вокруг него ещё рисуют рамку. Найди, чем он особенный во всех примерах.')
+def learn_special(pairs):
+    out = []
+    ocols = sorted(set().union(*[set(np.unique(b).tolist()) for _, b in pairs]) - {0})
+    for name in ('с особым цветом', 'с особой формой', 'самый большой', 'самый маленький'):
+        def crop(g, name=name):
+            cells = special(g).get(name)
+            if not cells: return None
+            ys = [c[0] for c in cells]; xs = [c[1] for c in cells]
+            r = np.zeros((max(ys)-min(ys)+1, max(xs)-min(xs)+1), np.int16)
+            for a, b in cells: r[a-min(ys), b-min(xs)] = g[a, b]
+            return r
+        if fits(crop, pairs): out.append((f'вырезать кусок «{name}»', crop)); continue
+        for ring in [None] + ocols:
+            def keep(g, name=name, ring=ring):
+                cells = special(g).get(name)
+                if not cells: return None
+                r = np.zeros_like(g)
+                for a, b in cells: r[a, b] = g[a, b]
+                if ring is not None:
+                    H, W = g.shape; S = set(cells)
+                    for a, b in cells:
+                        for dy in (-1, 0, 1):
+                            for dx in (-1, 0, 1):
+                                y, x = a+dy, b+dx
+                                if 0 <= y < H and 0 <= x < W and (y, x) not in S: r[y, x] = ring
+                return r
+            if fits(keep, pairs): out.append((f'оставить на месте кусок «{name}»' + (f' в рамке цвета {ring}' if ring else ''), keep)); break
+    return out
+
+@generator('выделить особенное')
+def gen_special(rng):
+    mode = rng.choice(['вырезать', 'на месте', 'рамка']); ring = int(rng.integers(1, 10))
+    def one():
+        H, W = int(rng.integers(8, 12)), int(rng.integers(8, 12)); x = np.zeros((H, W), int)
+        cols = [c for c in rng.permutation(range(1, 10)) if c != ring]
+        common, odd = cols[0], cols[1]; occ = np.zeros((H+2, W+2), bool); placed = []
+        for i in range(int(rng.integers(3, 6))):
+            h, w = int(rng.integers(1, 3)), int(rng.integers(1, 3)); yy, xx = int(rng.integers(1, H-h)), int(rng.integers(1, W-w))
+            if occ[yy-1:yy+h+3, xx-1:xx+w+3].any(): continue
+            occ[yy+1:yy+h+1, xx+1:xx+w+1] = True
+            c = odd if not placed else common; x[yy:yy+h, xx:xx+w] = c; placed.append((yy, xx, h, w, c))
+        if len(placed) < 3: return None
+        yy, xx, h, w, c = placed[0]
+        info = (h*w >= sum(p[2]*p[3] for p in placed[1:]), h*w < max(p[2]*p[3] for p in placed[1:]))
+        if mode == 'вырезать': return x, x[yy:yy+h, xx:xx+w].copy(), info
+        y = np.zeros_like(x); y[yy:yy+h, xx:xx+w] = c
+        if mode == 'рамка':
+            y[max(0, yy-1):yy+h+1, max(0, xx-1):xx+w+1] = ring; y[yy:yy+h, xx:xx+w] = c
+        return x, y, info
+    for _ in range(300):
+        r = [one() for _ in range(4)]
+        if not all(p is not None for p in r): continue
+        # хороший учитель: в примерах есть случай, где особый кусок НЕ самый редкий по клеткам и НЕ самый большой,
+        # чтобы правило «особый цвет» нельзя было спутать с «редкий цвет» или «самый большой»
+        if any(p[2][0] for p in r[:3]) and any(p[2][1] for p in r[:3]): return [(p[0], p[1]) for p in r]
+    return None
+
+# ---------------------------------------------------------------- 14. Выровнять по образцу
+@lesson('выровнять по образцу',
+        'Один кусок — образец (его цвет всегда один и тот же). Все остальные куски сдвигаются по прямой так, '
+        'чтобы встать с ним на одну линию: на ту же высоту или в тот же столбец. Форма и цвет кусков не меняются.')
+def learn_align(pairs):
+    if not all(a.shape == b.shape for a, b in pairs): return []
+    common = set.intersection(*[set(np.unique(a).tolist()) for a, _ in pairs]) - {0}
+    out = []
+    for ref in sorted(common):
+        for axis in (0, 1):
+            for edge in ('начало', 'конец'):
+                def f(g, ref=ref, axis=axis, edge=edge):
+                    ps = comps(g, 0, False, True); R = [p for p in ps if g[p[0]] == ref]
+                    if len(R) != 1: return None
+                    def lo(cells): return min(c[axis] for c in cells) if edge == 'начало' else max(c[axis] for c in cells)
+                    t = lo(R[0]); r = np.zeros_like(g)
+                    for cells in ps:
+                        d = t - lo(cells)
+                        for a, b in cells:
+                            y, x = (a+d, b) if axis == 0 else (a, b+d)
+                            if not (0 <= y < g.shape[0] and 0 <= x < g.shape[1]): return None
+                            r[y, x] = g[a, b]
+                    return r
+                if fits(f, pairs): out.append((f'выровнять всё по куску цвета {ref} ({"по высоте" if axis == 0 else "по столбцу"}, {edge})', f))
+    return out
+
+@generator('выровнять по образцу')
+def gen_align(rng):
+    ref = int(rng.integers(1, 10)); axis = int(rng.integers(2))
+    def one():
+        H, W = int(rng.integers(6, 10)), int(rng.integers(9, 14)); n = int(rng.integers(2, 4)); w = 2
+        if (n+1)*(w+1) > W: return None
+        cs = [c for c in rng.permutation(range(1, 10)) if c != ref][:n] + [ref]; rng.shuffle(cs)
+        x = np.zeros((H, W), int); y = x.copy(); h = int(rng.integers(1, 3)); top = int(rng.integers(0, H-h+1))
+        for i, c in enumerate(cs):
+            col = i*(w+1)+1; yy = top if c == ref else int(rng.integers(0, H-h+1))
+            x[yy:yy+h, col:col+w] = c; y[top:top+h, col:col+w] = c
+        if np.array_equal(x, y): return None
+        return (x.T, y.T) if axis else (x, y)
+    for _ in range(50):
+        r = [one() for _ in range(4)]
+        if all(p is not None for p in r): return r
+    return None
+
+# ---------------------------------------------------------------- 15. Узор от метки
+@lesson('узор от метки',
+        'Каждая метка запускает повторяющийся узор в одну сторону до края: например «шаг вниз — две клетки по бокам, '
+        'ещё шаг — снова сама метка» и так далее. Найди по примерам направление и один «кирпичик» узора с его шагом, '
+        'и повторяй кирпичик от каждой метки.')
+def learn_emit(pairs):
+    if not all(a.shape == b.shape for a, b in pairs): return []
+    for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for p in (1, 2, 3):
+            T = {}; ok = True
+            for a, b in pairs:
+                H, W = a.shape
+                for y, x in zip(*np.nonzero(a)):
+                    for k in range(1, p+1):
+                        for s in (-1, 0, 1):
+                            yy, xx = y + d[0]*k + (s if d[0] == 0 else 0), x + d[1]*k + (s if d[1] == 0 else 0)
+                            if 0 <= yy < H and 0 <= xx < W:
+                                v = 'метка' if b[yy, xx] == a[y, x] and b[yy, xx] != 0 else ('пусто' if b[yy, xx] == 0 else int(b[yy, xx]))
+                                key = (k, s)
+                                if T.get(key, v) != v: ok = False
+                                T[key] = v
+            if not ok or all(v == 'пусто' for v in T.values()): continue
+            def f(g, d=d, p=p, T=T):
+                H, W = g.shape; r = g.copy()
+                for y, x in zip(*np.nonzero(g)):
+                    step = 0
+                    while True:
+                        drew = False
+                        for (k, s), v in T.items():
+                            yy = y + d[0]*(step+k) + (s if d[0] == 0 else 0); xx = x + d[1]*(step+k) + (s if d[1] == 0 else 0)
+                            if 0 <= yy < H and 0 <= xx < W:
+                                drew = True
+                                if v != 'пусто': r[yy, xx] = g[y, x] if v == 'метка' else v
+                        if not drew: break
+                        step += p
+                return r
+            if fits(f, pairs): return [(f'узор от каждой метки в сторону {d}, шаг {p}', f)]
+    return []
+
+@generator('узор от метки')
+def gen_emit(rng):
+    p = int(rng.integers(1, 3)); d = [(1, 0), (0, 1)][rng.integers(2)]
+    T = {(k, s): ('метка' if rng.random() < .5 else 'пусто') for k in range(1, p+1) for s in (-1, 0, 1)}
+    if all(v == 'пусто' for v in T.values()): T[(1, 0)] = 'метка'
+    def one():
+        H, W = int(rng.integers(6, 10)), int(rng.integers(6, 10)); x = np.zeros((H, W), int)
+        xs = list(range(1, W-1, 3))[:int(rng.integers(1, 3))]
+        for c0 in xs: x[0, c0] = rng.integers(1, 10)
+        r = x.copy()
+        for y, x0 in zip(*np.nonzero(x)):
+            step = 0
+            while step < H:
+                for (k, s), v in T.items():
+                    yy, xx = y + step + k, x0 + s
+                    if 0 <= yy < H and 0 <= xx < W and v == 'метка': r[yy, xx] = x[y, x0]
+                step += p
+        return (x.T, r.T) if d == (0, 1) else (x, r)
+    return [one() for _ in range(4)]
+
+# ---------------------------------------------------------------- 16. Дорисовать симметрию
+SYMS = {'поворот на 90°': lambda m: np.rot90(m, -1), 'поворот на 180°': lambda m: m[::-1, ::-1],
+        'зеркало лево-право': lambda m: m[:, ::-1], 'зеркало верх-низ': lambda m: m[::-1, :], 'по диагонали': lambda m: m.T}
+
+@lesson('дорисовать симметрию',
+        'Фигура должна быть симметричной (зеркально или при повороте), но части не хватает. Найди центр фигуры, '
+        'поверни или отрази её, и закрась те клетки, которые появились, но которых не было. Иногда дорисованное '
+        'красят особым цветом — так видно, что достроено.')
+def learn_symfill(pairs):
+    if not all(a.shape == b.shape for a, b in pairs): return []
+    ocols = sorted(set().union(*[set(np.unique(b[a != b]).tolist()) for a, b in pairs]) - {0})
+    out = []
+    for frame in ('вся картинка', 'рамка фигуры'):
+        for sn, S in SYMS.items():
+            for c in ocols + ['свой цвет']:
+                def f(g, S=S, c=c, frame=frame):
+                    ys, xs = np.nonzero(g)
+                    if not ys.size: return None
+                    if frame == 'вся картинка': y0, y1, x0, x1 = 0, g.shape[0]-1, 0, g.shape[1]-1
+                    else: y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
+                    sub = g[y0:y1+1, x0:x1+1]
+                    if sub.shape[0] != sub.shape[1] and S in (SYMS['поворот на 90°'], SYMS['по диагонали']): return None
+                    t = S(sub); r = g.copy(); R = r[y0:y1+1, x0:x1+1]
+                    add = (t != 0) & (sub == 0)
+                    if not add.any(): return None
+                    R[add] = t[add] if c == 'свой цвет' else c
+                    return r
+                if fits(f, pairs): out.append((f'дорисовать до симметрии «{sn}» ({frame}), цвет: {c}', f)); return out
+    return out
+
+@generator('дорисовать симметрию')
+def gen_symfill(rng):
+    sn = rng.choice(list(SYMS)); c = int(rng.integers(1, 10)) if rng.random() < .5 else 'свой цвет'; S = SYMS[sn]
+    def one():
+        n = int(rng.integers(3, 6)); col = [k for k in range(1, 10) if k != c][int(rng.integers(8))]
+        m = (rng.random((n, n)) < 0.5)
+        full = m.copy()
+        for _ in range(4): full = full | S(full)
+        full = full | S(full)
+        while not np.array_equal(full, S(full)): full = full | S(full)
+        y_sub = np.where(full, col, 0)
+        x_sub = y_sub.copy(); cut = (rng.random((n, n)) < 0.35) & full
+        x_sub[cut] = 0
+        t = S(x_sub); restore = (t != 0) & (x_sub == 0)
+        if not restore.any() or not np.array_equal((x_sub != 0) | restore, full): return None
+        if not x_sub[0].any() or not x_sub[-1].any() or not x_sub[:, 0].any() or not x_sub[:, -1].any(): return None
+        y_sub2 = x_sub.copy(); y_sub2[restore] = col if c == 'свой цвет' else c
+        H, W = n + int(rng.integers(2, 5)), n + int(rng.integers(2, 5)); oy, ox = int(rng.integers(0, H-n+1)), int(rng.integers(0, W-n+1))
+        X = np.zeros((H, W), int); Y = X.copy(); X[oy:oy+n, ox:ox+n] = x_sub; Y[oy:oy+n, ox:ox+n] = y_sub2
+        return X, Y
+    for _ in range(100):
+        r = [one() for _ in range(4)]
+        if all(p is not None for p in r): return r
+    return None
+
+# ---------------------------------------------------------------- проверка и объединение
+LOOKUP_LAST = ('признак → ответ',)
+
+def learn_all(pairs, tests):
+    """Все выученные методы: оставить только те, что верны на всех учебных парах и дают ответ на тесте.
+    Порядок: сначала правила, которые ВЫЧИСЛЯЮТ ответ из картинки, в конце — таблицы, которые вспоминают
+    уже виденный ответ (их легче принять по совпадению)."""
+    res = []
+    for L in sorted(LESSONS, key=lambda L: L['имя'] in LOOKUP_LAST):
+        try: cands = L['learn'](pairs)
+        except Exception: cands = []
+        for n, f in cands:
+            if fits(f, pairs) and all(safe(f, t) is not None for t in tests):
+                res.append((n + f' (урок «{L["имя"]}»)', f))
+    return res

@@ -186,6 +186,18 @@ def solve(task, budget=10.0):
         if len(cands) < 2 and name not in [c[0] for c in cands]: cands.append((name, fn))
     co = const_output(pairs)
     if co is not None: add('всегда один и тот же ответ', lambda g: co)
+    if os.environ.get('ADA_UROKI', '1') != '0':
+        try:
+            import uroki
+            seen_ans = []
+            for nm, fn in uroki.learn_all(pairs, tests):
+                ans = [safe(fn, t) for t in tests]
+                key = b''.join(x.tobytes() + bytes(x.shape) for x in ans)
+                if key in seen_ans: continue
+                seen_ans.append(key); add(nm, fn)
+                if len(seen_ans) >= 2: break
+        except Exception:
+            pass
     names = list(P)
     # глубина 1 и 2 (+ карта цветов в конце)
     for depth in (1, 2):
