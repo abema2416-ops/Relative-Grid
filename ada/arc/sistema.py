@@ -29,6 +29,7 @@ def dist(outs, pairs):
         s += 0.4*shape_miss + 0.2*col + 0.1*obj + 0.3*cell
     return s / len(pairs)
 
+_LAWS = {}
 def ops_for(pairs_now, pairs):
     """Набор шагов: примитивы сетки + идеи помощника, подобранные к текущему состоянию."""
     import biblioteka as BL
@@ -39,7 +40,10 @@ def ops_for(pairs_now, pairs):
         if idea in PG.SAME and not O['same_shape']: continue
         try: ops += idea(P2)
         except Exception: pass
-    return BL.ordered(BL.LIB, ops)
+    import detektor_arc as DA
+    key = id(pairs)
+    if _LAWS.get('k') != key: _LAWS['k'] = key; _LAWS['L'] = DA.detect(pairs)
+    return DA.order_by_laws(_LAWS['L'], BL.ordered(BL.LIB, ops))
 
 def sistema(pairs, tests, N=4, K=6, budget=6.0):
     t0 = time.time()

@@ -331,6 +331,10 @@ def poligon(pairs, tests, budget_t=None):
         if idea in SAME and not O['same_shape']: continue
         if idea in (hyp_select, hyp_count, hyp_frame, hyp_parts, hyp_colors) and O['same_shape']: continue
         H += [(n, f) for n, f in idea(pairs)]
+    try:
+        import detektor_arc as DA
+        H = DA.order_by_laws(DA.detect(pairs), H)
+    except Exception: pass
     for name, f in H:
         ok, outs = fits(f, pairs)
         if ok: accept(name, f, 1); continue

@@ -90,7 +90,7 @@ def fit(cols, y):
 
 def derive(rows, target):
     vars_ = [k for k in rows[0] if k != target]
-    D = {k: np.array([r[k] for r in rows]) for k in rows[0]}; y = D[target]
+    D = {k: np.array([r[k] for r in rows], dtype=float) for k in rows[0]}; y = D[target]
     T = terms(vars_); best = None
     # 1) произведения кирпичей: y = c · t1 · t2 · t3 (законы вида «степеней»)
     names = list(T)
@@ -121,7 +121,7 @@ def pretty(best, target):
 def check_on_new(best, maker, target, n=30):
     """Болванка: закон проверяется на новых опытах, которых Ада не видела."""
     rows, _ = maker(n); vars_ = [k for k in rows[0] if k != target]
-    D = {k: np.array([r[k] for r in rows]) for k in rows[0]}; y = D[target]; T = terms(vars_)
+    D = {k: np.array([r[k] for r in rows], dtype=float) for k in rows[0]}; y = D[target]; T = terms(vars_)
     _, _, (form, c), kind = best
     if kind == 'произведение':
         col = np.ones_like(y)
