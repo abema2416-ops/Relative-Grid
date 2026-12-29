@@ -624,3 +624,6 @@ def hyp_cross(pairs):
 
 for _h in (hyp_local_sym, hyp_color_bbox, hyp_template_replace, hyp_project, hyp_cross):
     IDEAS.append(_h); SAME.add(_h)
+
+from avtoformula import hyp_formula
+IDEAS.append(hyp_formula); SAME.add(hyp_formula)
