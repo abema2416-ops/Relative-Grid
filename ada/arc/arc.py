@@ -177,6 +177,13 @@ def const_output(pairs):
     o = pairs[0][1]
     return o if all(np.array_equal(b, o) for _, b in pairs) else None
 
+if os.environ.get('ADA_PRIM2', '0') != '0':   # проверено: на учебных задачах прироста нет, выключено
+    try:
+        import prim2
+        P.update(prim2.EXTRA)
+    except Exception:
+        pass
+
 def solve(task, budget=10.0):
     t0 = time.time()
     pairs = [(A(p['input']), A(p['output'])) for p in task['train']]
@@ -203,7 +210,7 @@ def solve(task, budget=10.0):
         try:
             import osnovy
             seen_ans = [c[0] for c in cands]
-            for nm, fn in osnovy.learn_recolor(pairs) + osnovy.learn_recolor_cells(pairs):
+            for nm, fn in osnovy.learn_recolor(pairs) + osnovy.learn_recolor_cells(pairs) + osnovy.learn_additions(pairs) + osnovy.learn_move(pairs):
                 if all(safe(fn, t) is not None for t in tests): add(nm, fn); break   # одна попытка — вторая остаётся другим методам
         except Exception:
             pass
@@ -261,6 +268,24 @@ def solve(task, budget=10.0):
         pl = [parts_logic(pairs, t) for t in tests]
         if all(p is not None for p in pl):
             nm = pl[0][1]; add(nm, lambda g: parts_logic(pairs, g)[0])
+    # композиция: сначала простое действие, потом урок или основа на результате (только в пустую попытку)
+    if len(cands) < 2 and os.environ.get('ADA_KOMPOZ', '1') != '0':
+        try:
+            import uroki, osnovy
+            t1 = time.time()
+            for pn, pf in P.items():
+                if time.time() - t1 > budget or len(cands) >= 2: break
+                if pn == 'id': continue
+                pp = [(safe(pf, a), b) for a, b in pairs]; pt = [safe(pf, x) for x in tests]
+                if any(x is None for x, _ in pp) or any(x is None for x in pt): continue
+                if all(np.array_equal(x, a) for (x, _), (a, _) in zip(pp, pairs)): continue
+                c = uroki.learn_all(pp, pt) + [(nm, fn) for nm, fn in osnovy.learn_recolor(pp) + osnovy.learn_recolor_cells(pp) + osnovy.learn_additions(pp)
+                                                if uroki.fits(fn, pp) and all(safe(fn, x) is not None for x in pt)]
+                if c:
+                    nm, fn = c[0]
+                    add(f'{pn} → {nm}', (lambda pf, fn: lambda g: (lambda r: safe(fn, r) if r is not None else None)(safe(pf, g)))(pf, fn))
+        except Exception:
+            pass
     preds = []
     for name, fn in cands:
         outs = [safe(fn, t) for t in tests]

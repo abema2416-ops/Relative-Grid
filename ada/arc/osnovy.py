@@ -324,3 +324,268 @@ def write_md(path):
 if __name__ == '__main__':
     import os
     write_md(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ОСНОВЫ.md'))
+
+# ---------------------------------------------------------------- общий решатель «только дорисовано»
+# Основа: новые клетки — это геометрическая конструкция из клеток-источников (строка, столбец, луч, отрезок,
+# рамка, проекция на край, пересечение). Для каждого нового цвета ищем: из каких источников и какой конструкцией.
+DIR8 = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
+
+def _src(g, s):
+    return list(zip(*np.nonzero(g == s))) if s != 'любой' else list(zip(*np.nonzero(g != 0)))
+
+def k_row(g, s):
+    m = np.zeros(g.shape, bool)
+    for y, x in _src(g, s): m[y, :] = True
+    return m
+def k_col(g, s):
+    m = np.zeros(g.shape, bool)
+    for y, x in _src(g, s): m[:, x] = True
+    return m
+def k_cross(g, s): return k_row(g, s) | k_col(g, s)
+def k_ray(d, stop):
+    def k(g, s):
+        H, W = g.shape; m = np.zeros(g.shape, bool)
+        for y, x in _src(g, s):
+            a, b = y + d[0], x + d[1]
+            while 0 <= a < H and 0 <= b < W:
+                if stop and g[a, b] != 0: break
+                m[a, b] = True; a += d[0]; b += d[1]
+        return m
+    return k
+def k_segment(g, s):
+    m = np.zeros(g.shape, bool); pts = _src(g, s)
+    for (y1, x1), (y2, x2) in itertools.combinations(pts, 2):
+        if y1 == y2 and abs(x1-x2) > 1: m[y1, min(x1, x2)+1:max(x1, x2)] = True
+        if x1 == x2 and abs(y1-y2) > 1: m[min(y1, y2)+1:max(y1, y2), x1] = True
+    return m
+def k_ring(diag):
+    def k(g, s):
+        H, W = g.shape; m = np.zeros(g.shape, bool)
+        nb = DIR8 if diag else DIR8[:4]
+        for y, x in _src(g, s):
+            for dy, dx in nb:
+                if 0 <= y+dy < H and 0 <= x+dx < W: m[y+dy, x+dx] = True
+        return m
+    return k
+def k_bbox(g, s):
+    m = np.zeros(g.shape, bool)
+    for p in _comps(g, True) if s == 'любой' else [p for p in _comps(g, True) if g[p[0]] == s]:
+        ys = [c[0] for c in p]; xs = [c[1] for c in p]; m[min(ys):max(ys)+1, min(xs):max(xs)+1] = True
+    return m
+def k_project(d):
+    """Из каждого куска-источника — метка на краю картинки, куда он «смотрит» в сторону d (под его серединой)."""
+    def k(g, s):
+        H, W = g.shape; m = np.zeros(g.shape, bool)
+        for p in [p for p in _comps(g, True) if s == 'любой' or g[p[0]] == s]:
+            ys = [c[0] for c in p]; xs = [c[1] for c in p]
+            if d[0]:
+                if (min(xs) + max(xs)) % 2: continue
+                m[H-1 if d[0] > 0 else 0, (min(xs)+max(xs))//2] = True
+            else:
+                if (min(ys) + max(ys)) % 2: continue
+                m[(min(ys)+max(ys))//2, W-1 if d[1] > 0 else 0] = True
+        return m
+    return k
+def k_meet(g, s):
+    """Пересечение: строки меток у левого/правого края × столбцы меток у верхнего/нижнего края."""
+    H, W = g.shape; pts = _src(g, s); m = np.zeros(g.shape, bool)
+    rows = {y for y, x in pts if x in (0, W-1)}; cols = {x for y, x in pts if y in (0, H-1)}
+    for y in rows:
+        for x in cols: m[y, x] = True
+    return m
+
+KONSTR = {'строка через метку': k_row, 'столбец через метку': k_col, 'крест через метку': k_cross,
+          'отрезок между метками': k_segment, 'рамка вокруг (по сторонам)': k_ring(False), 'рамка вокруг (со всеми соседями)': k_ring(True),
+          'прямоугольник вокруг куска': k_bbox, 'пересечение линий от краёв': k_meet}
+for d in DIR8:
+    KONSTR[f'луч {d} до края'] = k_ray(d, False); KONSTR[f'луч {d} до препятствия'] = k_ray(d, True)
+for d in DIR8[:4]:
+    KONSTR[f'метка на краю в сторону {d}'] = k_project(d)
+
+def learn_additions(pairs):
+    """Если вход не тронут и только добавлены клетки: для каждого нового цвета найти конструкцию и источник."""
+    if not anatomy(pairs).get('только дорисовано'): return []
+    newc = sorted(set().union(*[set(np.unique(b[(a == 0) & (b != 0)]).tolist()) for a, b in pairs]))
+    if not newc or len(newc) > 3: return []
+    incol = sorted(set.intersection(*[set(np.unique(a).tolist()) for a, _ in pairs]) - {0})
+    added_any = [(a == 0) & (b != 0) for a, b in pairs]
+    per = {}
+    for y in newc:
+        opts = []
+        srcs = (['тот же цвет'] if y in incol else []) + incol + ['любой']
+        for s in srcs:
+            sc = y if s == 'тот же цвет' else s
+            for kn, K in KONSTR.items():
+                good = True
+                for (a, b), anyadd in zip(pairs, added_any):
+                    Ay = (a == 0) & (b == y); Km = K(a, sc) & (a == 0)
+                    if not np.all(Km[Ay]) or np.any(Km & ~anyadd): good = False; break   # покрыть всё, лишнее — только под другими новыми
+                if good: opts.append((kn, sc, K))
+        if not opts: return []
+        per[y] = opts[:3]
+    out = []
+    cols = list(per)
+    for choice in itertools.product(*[per[y] for y in cols]):
+        for order in itertools.permutations(range(len(cols))):
+            def f(g, choice=choice, order=order, cols=cols):
+                r = g.copy()
+                for i in order:
+                    kn, sc, K = choice[i]; m = K(g, sc) & (g == 0); r[m] = cols[i]
+                return r
+            if all(np.array_equal(f(a), b) for a, b in pairs):
+                desc = '; '.join(f'цвет {cols[i]}: {choice[i][0]} от {choice[i][1]}' for i in order)
+                out.append((f'дорисовка: {desc}', f)); break
+        if len(out) >= 2: break
+    return out
+
+# ---------------------------------------------------------------- общий решатель «движение»
+# Основа: если число клеток каждого цвета сохраняется, куски — те же объекты, только сдвинутые.
+# Найти пару «кусок во входе — кусок в ответе» (тот же цвет и форма) и правило сдвига.
+def _pieces(g):
+    out = []
+    for p in _comps(g, True):
+        ys = [c[0] for c in p]; xs = [c[1] for c in p]; y0, x0 = min(ys), min(xs)
+        m = np.zeros((max(ys)-y0+1, max(xs)-x0+1), np.int16)
+        for a, b in p: m[a-y0, b-x0] = g[a, b]
+        out.append((p, y0, x0, m))
+    return out
+
+def _slide(g, p, d, others, stop):
+    """Сдвигать кусок шагами в сторону d, пока следующий шаг не упрётся в край или в другой кусок."""
+    H, W = g.shape; S = set(p); k = 0
+    while True:
+        nxt = [(a + d[0]*(k+1), b + d[1]*(k+1)) for a, b in p]
+        if any(not (0 <= a < H and 0 <= b < W) for a, b in nxt): break
+        if stop and any(c in others for c in nxt): break
+        k += 1
+        if k > 30: break
+    return k
+
+def move_rule(kind, d=None, ref=None):
+    def f(g):
+        ps = _pieces(g); r = np.zeros_like(g); occ = set()
+        if kind == 'к образцу':
+            R = [q for q in ps if q[3].max() == ref and len(np.unique(q[3])) <= 2]
+            if len(R) != 1: return None
+        for p, y0, x0, m in ps:
+            c = int(m.max())
+            if kind == 'постоянный шаг': dy, dx = d
+            elif kind == 'по цвету':
+                if c not in d: return None
+                dy, dx = d[c]
+            elif kind in ('до препятствия', 'до края'):
+                others = {q for pp, *_ in ps if pp is not p for q in pp}
+                k = _slide(g, p, d, others, kind == 'до препятствия'); dy, dx = d[0]*k, d[1]*k
+            elif kind == 'к образцу':
+                if p is R[0][0]: dy, dx = 0, 0
+                else:
+                    rp = R[0][0]; ry = [a for a, _ in rp]; rx = [b for _, b in rp]; py = [a for a, _ in p]; px = [b for _, b in p]
+                    if max(px) < min(rx): dd = (0, 1)
+                    elif min(px) > max(rx): dd = (0, -1)
+                    elif max(py) < min(ry): dd = (1, 0)
+                    elif min(py) > max(ry): dd = (-1, 0)
+                    else: dd = (0, 0)
+                    if dd == (0, 0): dy, dx = 0, 0
+                    else:
+                        k = _slide(g, p, dd, set(rp), True); dy, dx = dd[0]*k, dd[1]*k
+            for a, b in p:
+                y, x = a+dy, b+dx
+                if not (0 <= y < g.shape[0] and 0 <= x < g.shape[1]): return None
+                r[y, x] = g[a, b]
+        return r
+    return f
+
+def learn_move(pairs):
+    if not anatomy(pairs).get('движение'): return []
+    # сдвиг каждого куска, если его можно однозначно найти в ответе
+    shifts = []
+    for a, b in pairs:
+        PB = _pieces(b); used = set()
+        for p, y0, x0, m in _pieces(a):
+            cand = [i for i, q in enumerate(PB) if i not in used and q[3].shape == m.shape and np.array_equal(q[3], m)]
+            if len(cand) != 1: shifts = None; break
+            used.add(cand[0]); shifts.append((int(m.max()), (PB[cand[0]][1]-y0, PB[cand[0]][2]-x0)))
+        if shifts is None: break
+    rules = []
+    if shifts:
+        ds = {s for _, s in shifts}
+        if len(ds) == 1: rules.append(('все куски сдвигаются на один шаг', move_rule('постоянный шаг', ds.pop())))
+        bycol = {}
+        if all(bycol.setdefault(c, s) == s for c, s in shifts): rules.append((f'сдвиг зависит от цвета', move_rule('по цвету', dict(bycol))))
+    for d in DIR8[:4]:
+        rules.append((f'все куски едут в сторону {d} до препятствия', move_rule('до препятствия', d)))
+        rules.append((f'все куски едут в сторону {d} до края', move_rule('до края', d)))
+    common = sorted(set.intersection(*[set(np.unique(a).tolist()) for a, _ in pairs]) - {0})
+    for ref in common: rules.append((f'куски подъезжают вплотную к образцу цвета {ref}', move_rule('к образцу', ref=ref)))
+    for ref in common:
+        rules.append((f'куски подъезжают к образцу цвета {ref} (и по диагонали)', move_toward(ref, 'вплотную')))
+        rules.append((f'куски делают один шаг к образцу цвета {ref}', move_toward(ref, 'шаг')))
+    rules.append(('полоски складываются стопкой внизу, по длине, вправо', stack_bars('право')))
+    rules.append(('полоски складываются стопкой внизу, по длине, влево', stack_bars('лево')))
+    for k in common: rules.append((f'фигура переезжает внутрь рамки из угловых меток цвета {k}', into_corners(k)))
+    out = []
+    for nm, f in rules:
+        try:
+            if all(np.array_equal(f(a), b) for a, b in pairs): out.append((f'движение: {nm}', f))
+        except Exception: pass
+    return out
+
+def move_toward(ref, how):
+    """Расстояние: кусок идёт к образцу по прямой или диагонали (знак разницы координат)."""
+    def f(g):
+        ps = _pieces(g); R = [q for q in ps if int(q[3].max()) == ref]
+        if len(R) != 1: return None
+        rp = set(R[0][0]); r = np.zeros_like(g)
+        ry = np.mean([a for a, _ in rp]); rx = np.mean([b for _, b in rp])
+        for p, y0, x0, m in ps:
+            dy = dx = 0
+            if p is not R[0][0]:
+                py = np.mean([a for a, _ in p]); px = np.mean([b for _, b in p])
+                d = (int(np.sign(round(ry - py, 6))), int(np.sign(round(rx - px, 6))))
+                if how == 'шаг': dy, dx = d
+                else:
+                    k = 0
+                    while k < 30:
+                        cur = [(a + d[0]*k, b + d[1]*k) for a, b in p]
+                        if any(max(abs(a-c), abs(b-e)) <= 1 for a, b in cur for c, e in rp): break
+                        k += 1
+                    if k == 30: return None
+                    dy, dx = d[0]*k, d[1]*k
+            for a, b in p:
+                y, x = a+dy, b+dx
+                if not (0 <= y < g.shape[0] and 0 <= x < g.shape[1]): return None
+                r[y, x] = g[a, b]
+        return r
+    return f
+
+def stack_bars(side):
+    """Порядок: горизонтальные полоски сортируются по длине и складываются стопкой снизу."""
+    def f(g):
+        H, W = g.shape; ps = _pieces(g)
+        if not ps or any(m.shape[0] != 1 for _, _, _, m in ps): return None
+        ps.sort(key=lambda q: -q[3].shape[1]); r = np.zeros_like(g); y = H - 1
+        for p, y0, x0, m in ps:
+            w = m.shape[1]
+            if y < 0: return None
+            r[y, W-w:] = m[0] if side == 'право' else 0
+            if side == 'лево': r[y, :w] = m[0]
+            y -= 1
+        return r
+    return f
+
+def into_corners(k):
+    """Четыре метки задают рамку; фигура переезжает так, чтобы встать внутри неё у левого верхнего угла."""
+    def f(g):
+        ys, xs = np.nonzero(g == k)
+        if len(ys) != 4: return None
+        y0, x0 = ys.min(), xs.min()
+        ps = [q for q in _pieces(g) if int(q[3].max()) != k]
+        if len(ps) != 1: return None
+        p, py, px, m = ps[0]; r = g.copy()
+        for a, b in p: r[a, b] = 0
+        ty, tx = y0 + 1, x0 + 1
+        h, w = m.shape
+        if ty + h > g.shape[0] or tx + w > g.shape[1]: return None
+        sub = r[ty:ty+h, tx:tx+w]; sub[m != 0] = m[m != 0]
+        return r
+    return f
