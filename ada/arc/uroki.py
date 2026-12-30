@@ -831,6 +831,9 @@ def special(g):
     for c in range(1, 10):
         k = [sum(1 for q in i[0] if g[q] == c) for i in info]
         if max(k) > 0 and k.count(max(k)) == 1: res[f'больше всего клеток цвета {c}'] = info[k.index(max(k))][0]
+    shapes = [i[3] for i in info]; freq = [shapes.count(x) for x in shapes]
+    top = [k for k, f in enumerate(freq) if f == max(freq)]
+    if max(freq) > 1 and len({shapes[k] for k in top}) == 1: res['самая частая форма'] = info[top[0]][0]
     cnt = {}
     for v in g[g != 0].tolist(): cnt[v] = cnt.get(v, 0) + 1
     once = [v for v, n in cnt.items() if n == 1]
@@ -844,7 +847,7 @@ def special(g):
 def learn_special(pairs):
     out = []
     ocols = sorted(set().union(*[set(np.unique(b).tolist()) for _, b in pairs]) - {0})
-    for name in ('с особым цветом', 'с особой формой', 'самый большой', 'самый маленький', 'симметричный', 'несимметричный', 'единственная клетка своего цвета') + tuple(f'больше всего клеток цвета {c}' for c in range(1, 10)):
+    for name in ('с особым цветом', 'с особой формой', 'самый большой', 'самый маленький', 'симметричный', 'несимметричный', 'единственная клетка своего цвета', 'самая частая форма') + tuple(f'больше всего клеток цвета {c}' for c in range(1, 10)):
         def crop(g, name=name):
             cells = special(g).get(name)
             if not cells: return None
@@ -1607,6 +1610,49 @@ def gen_cropcolor(rng):
         x[y0, x0] = c; x[y0+h-1, x0+w-1] = c
         if rng.random() < .5: x[y0+h-1, x0] = c
         return x, x[y0-dy:y0+h+dy, x0-dx:x0+w+dx].copy()
+    return [one() for _ in range(4)]
+
+# ---------------------------------------------------------------- 26. Порядок цветов
+@lesson('порядок цветов',
+        'Ответ — строка или столбец из цветов входа, выписанных по порядку: слева направо или сверху вниз, '
+        'каждый цвет один раз. Это как прочитать полосы картинки по очереди.')
+def learn_colororder(pairs):
+    def read(g, axis, rev):
+        line = [int(v) for v in (g[0] if axis == 1 else g[:, 0]) if v]
+        first = {}
+        ys, xs = np.nonzero(g)
+        for y, x in sorted(zip(ys, xs), key=lambda p: (p[1], p[0]) if axis == 1 else (p[0], p[1])):
+            first.setdefault(int(g[y, x]), x if axis == 1 else y)
+        cols = [c for c, _ in sorted(first.items(), key=lambda kv: kv[1])]
+        return cols[::-1] if rev else cols
+    out = []
+    for rev in (False, True):
+        for axis in (0, 1):
+            for orient in ('строка', 'столбец'):
+                def f(g, axis=axis, rev=rev, orient=orient):
+                    cols = read(g, axis, rev)
+                    if not cols: return None
+                    r = np.array([cols], np.int16)
+                    return r if orient == 'строка' else r.T
+                if fits(f, pairs): return [(f'цвета по порядку {"слева направо" if axis == 1 else "сверху вниз"}{" (обратно)" if rev else ""} в {orient}', f)]
+        def fa(g, rev=rev):
+            # само: полосы стоят поперёк той оси, вдоль которой в первой строке/столбце больше разных цветов
+            axis = 1 if len(set(g[0].tolist()) - {0}) >= len(set(g[:, 0].tolist()) - {0}) else 0
+            cols = read(g, axis, rev)
+            if not cols: return None
+            r = np.array([cols], np.int16)
+            return r if axis == 1 else r.T
+        if fits(fa, pairs): return [('цвета полос по порядку (направление полос определяется само)', fa)]
+    return out
+
+@generator('порядок цветов')
+def gen_colororder(rng):
+    axis = int(rng.integers(2))
+    def one():
+        k = int(rng.integers(2, 5)); cs = rng.choice(range(1, 10), k, replace=False); H = int(rng.integers(5, 10))
+        widths = rng.integers(1, 4, k); x = np.concatenate([np.full((H, int(w)), c) for c, w in zip(cs, widths)], axis=1)
+        y = np.array([cs])
+        return (x.T, y.T) if axis == 0 else (x, y)
     return [one() for _ in range(4)]
 
 # ---------------------------------------------------------------- проверка и объединение

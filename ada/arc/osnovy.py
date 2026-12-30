@@ -419,12 +419,30 @@ KONSTR = {'строка через метку': k_row, 'отрезок по го
           'прямоугольник вокруг куска': k_bbox, 'пересечение линий от краёв': k_meet}
 for d in DIR8:
     KONSTR[f'луч {d} до края'] = k_ray(d, False); KONSTR[f'луч {d} до препятствия'] = k_ray(d, True)
+KONSTR['обе диагонали через метку'] = lambda g, s: np.logical_or.reduce([k_ray(d, False)(g, s) for d in DIR8[4:]])
+KONSTR['все 8 лучей через метку'] = lambda g, s: np.logical_or.reduce([k_ray(d, False)(g, s) for d in DIR8])
 for d in DIR8[:4]:
     KONSTR[f'метка на краю в сторону {d}'] = k_project(d)
+
+def learn_additions_own(pairs):
+    """Цвет меняется от примера к примеру: во входе один цвет, и дорисовано тем же цветом — конструкция от него."""
+    out = []
+    for a, b in pairs:
+        if len(set(np.unique(a).tolist()) - {0}) != 1 or not set(np.unique(b[(a == 0) & (b != 0)]).tolist()) <= set(np.unique(a).tolist()): return []
+    for kn, K in KONSTR.items():
+        def f(g, K=K):
+            cs = set(np.unique(g).tolist()) - {0}
+            if len(cs) != 1: return None
+            c = cs.pop(); r = g.copy(); r[K(g, c) & (g == 0)] = c
+            return r
+        if all(np.array_equal(f(a), b) for a, b in pairs): out.append((f'дорисовка своим цветом: {kn}', f)); break
+    return out
 
 def learn_additions(pairs):
     """Если вход не тронут и только добавлены клетки: для каждого нового цвета найти конструкцию и источник."""
     if not anatomy(pairs).get('только дорисовано'): return []
+    own = learn_additions_own(pairs)
+    if own: return own
     newc = sorted(set().union(*[set(np.unique(b[(a == 0) & (b != 0)]).tolist()) for a, b in pairs]))
     if not newc or len(newc) > 3: return []
     incol = sorted(set.intersection(*[set(np.unique(a).tolist()) for a, _ in pairs]) - {0})
