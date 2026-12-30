@@ -198,20 +198,47 @@ def solve(task, budget=10.0):
                 if len(seen_ans) >= 2: break
         except Exception:
             pass
-    names = list(P)
-    # глубина 1 и 2 (+ карта цветов в конце)
-    for depth in (1, 2):
-        for combo in itertools.product(names, repeat=depth):
-            if time.time()-t0 > budget or len(cands) >= 2: break
-            if depth == 2 and ('id' in combo): continue
-            f = (lambda c: lambda g: (lambda r: safe(P[c[1]], r) if (r is not None and len(c) > 1) else r)(safe(P[c[0]], g)))(combo)
-            outs = [f(a) for a, _ in pairs]
-            if all(o is not None and o.shape == b.shape and np.array_equal(o, b) for o, (_, b) in zip(outs, pairs)):
-                add(' → '.join(combo), f); continue
-            if all(o is not None and o.shape == b.shape for o, (_, b) in zip(outs, pairs)):
-                M = learn_colormap([(o, b) for o, (_, b) in zip(outs, pairs)])
-                if M and any(k != v for k, v in M.items()):
-                    add(' → '.join(combo) + ' → карта цветов', (lambda f, M: lambda g: (lambda r: apply_map(r, M) if r is not None else None)(f(g)))(f, M))
+    # основы: если сохраняются места клеток, задача — перекраска; ищем, от какого свойства зависит цвет
+    if len(cands) < 2 and os.environ.get('ADA_OSNOVY', '1') != '0':
+        try:
+            import osnovy
+            seen_ans = [c[0] for c in cands]
+            for nm, fn in osnovy.learn_recolor(pairs) + osnovy.learn_recolor_cells(pairs):
+                if all(safe(fn, t) is not None for t in tests): add(nm, fn); break   # одна попытка — вторая остаётся другим методам
+        except Exception:
+            pass
+    # быстрые преобразования: цепочки до трёх шагов, но одинаковые результаты считаются одним состоянием
+    def chain(c):
+        def f(g):
+            r = g
+            for n in c:
+                r = safe(P[n], r)
+                if r is None: return None
+            return r
+        return f
+    def check(combo, outs):
+        if all(o.shape == b.shape and np.array_equal(o, b) for o, (_, b) in zip(outs, pairs)):
+            add(' → '.join(combo), chain(combo)); return
+        if all(o.shape == b.shape for o, (_, b) in zip(outs, pairs)):
+            M = learn_colormap([(o, b) for o, (_, b) in zip(outs, pairs)])
+            if M and any(k != v for k, v in M.items()):
+                add(' → '.join(combo) + ' → карта цветов', (lambda f, M: lambda g: (lambda r: apply_map(r, M) if r is not None else None)(f(g)))(chain(combo), M))
+    def key(outs): return b''.join(o.tobytes() + bytes(o.shape) for o in outs)
+    ins = [a for a, _ in pairs]
+    seen = {key(ins)}; layer = [((), ins)]
+    for depth in (1, 2, 3):
+        nxt = []
+        for combo0, st in layer:
+            for n in P:
+                if time.time()-t0 > budget * (0.5 if depth < 3 else 0.45) or len(cands) >= 2: break
+                outs = [safe(P[n], s_) for s_ in st]
+                if any(o is None or o.size == 0 or o.shape[0] > 30 or o.shape[1] > 30 for o in outs): continue
+                k = key(outs)
+                if k in seen: continue
+                seen.add(k); combo = combo0 + (n,)
+                check(combo, outs)
+                if depth < 3: nxt.append((combo, outs))
+        layer = nxt
     if len(cands) < 2:
         for r in (1, 2):
             if all(local_rule(pairs, t, r) is not None for t in tests):
@@ -260,7 +287,12 @@ def main():
         ok = [all(p == s for p, s in zip(pr, sols)) for _, pr in preds]
         a1 = bool(ok[:1]) and ok[0]; a2 = any(ok[:2])
         s1 += a1; s2 += a2
-        log.append(dict(task=f, решено_с_1=a1, решено_с_2=a2, программы=[n for n, _ in preds]))
+        try:
+            import osnovy
+            rz = osnovy.razbor([(A(p['input']), A(p['output'])) for p in task['train']])
+        except Exception:
+            rz = []
+        log.append(dict(task=f, решено_с_1=a1, решено_с_2=a2, программы=[n for n, _ in preds], разбор=rz))
     n = len(files)
     print(f'{folder}: с первой попытки {s1}/{n} = {100*s1/n:.1f}%, с двух попыток {s2}/{n} = {100*s2/n:.1f}%, время {time.time()-t0:.0f} с')
     json.dump(log, open(os.path.basename(folder.rstrip('/'))+'_result.json', 'w'), ensure_ascii=False, indent=0)
