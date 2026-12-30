@@ -210,7 +210,7 @@ def solve(task, budget=10.0):
         try:
             import osnovy
             seen_ans = [c[0] for c in cands]
-            for nm, fn in osnovy.learn_recolor(pairs) + osnovy.learn_recolor_cells(pairs) + osnovy.learn_additions(pairs) + osnovy.learn_move(pairs):
+            for nm, fn in osnovy.learn_recolor(pairs) + osnovy.learn_recolor_cells(pairs) + osnovy.learn_additions(pairs) + osnovy.learn_move(pairs) + osnovy.learn_linecolor(pairs):
                 if all(safe(fn, t) is not None for t in tests): add(nm, fn); break   # одна попытка — вторая остаётся другим методам
         except Exception:
             pass

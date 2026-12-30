@@ -167,7 +167,9 @@ def cell_feats(g, diag):
             out.append(((a, b), {'цвет': pf['цвет'], 'роль клетки': role, 'соседей по сторонам': n4, 'соседей всего': n8,
                                  'чётность (строка+столбец)': (a + b) % 2, 'чётность строки в куске': (a - y0) % 2,
                                  'чётность столбца в куске': (b - x0) % 2, 'чётность строки': a % 2, 'чётность столбца': b % 2,
-                                 'самый большой кусок': pf['самый большой'], 'размер куска': pf['размер']}))
+                                 'самый большой кусок': pf['самый большой'], 'размер куска': pf['размер'],
+                                 'нижняя половина куска': (a - y0) >= pf['высота'] - pf['высота'] // 2,
+                                 'правая половина куска': (b - x0) >= pf['ширина'] - pf['ширина'] // 2}))
     return out
 
 def _induce(targets, keyfn_names, min_rep=True):
@@ -219,6 +221,12 @@ def learn_recolor(pairs):
                 targets.append((f, ys.pop()))
             if not ok: break
         if not ok or not targets: continue
+        byy = {}
+        for f, y in targets: byy.setdefault(y, set()).add(f['размер'])
+        sizes = sorted({next(iter(v)) for v in byy.values() if len(v) == 1})   # цвет, который всегда у одного размера
+        if sizes:
+            for f, y in targets:
+                for v in sizes: f[f'размер = {v}'] = f['размер'] == v
         names = list(targets[0][0])
         combos = [(n,) for n in names] + list(itertools.combinations(names, 2))
         found = []
@@ -234,9 +242,10 @@ def learn_recolor(pairs):
             found.append((len(table), len(combo), combo, table))
         found.sort(key=lambda x: (x[1], x[0]))
         for _, _, combo, table in found[:6]:
-            def f(g, combo=combo, table=table, diag=diag):
+            def f(g, combo=combo, table=table, diag=diag, sizes=sizes):
                 r = g.copy()
                 for p, ft in unit_feats(g, diag):
+                    for v in sizes: ft[f'размер = {v}'] = ft['размер'] == v
                     key = tuple(ft[n] for n in combo)
                     if key not in table: return None
                     if table[key] != 'не меняется':
@@ -394,7 +403,18 @@ def k_meet(g, s):
         for x in cols: m[y, x] = True
     return m
 
-KONSTR = {'строка через метку': k_row, 'столбец через метку': k_col, 'крест через метку': k_cross,
+def k_hseg(g, s):
+    m = k_segment(g, s); v = np.zeros(g.shape, bool)
+    for (y1, x1), (y2, x2) in itertools.combinations(_src(g, s), 2):
+        if y1 == y2 and abs(x1-x2) > 1: v[y1, min(x1, x2)+1:max(x1, x2)] = True
+    return v
+def k_vseg(g, s):
+    v = np.zeros(g.shape, bool)
+    for (y1, x1), (y2, x2) in itertools.combinations(_src(g, s), 2):
+        if x1 == x2 and abs(y1-y2) > 1: v[min(y1, y2)+1:max(y1, y2), x1] = True
+    return v
+
+KONSTR = {'строка через метку': k_row, 'отрезок по горизонтали': k_hseg, 'отрезок по вертикали': k_vseg, 'столбец через метку': k_col, 'крест через метку': k_cross,
           'отрезок между метками': k_segment, 'рамка вокруг (по сторонам)': k_ring(False), 'рамка вокруг (со всеми соседями)': k_ring(True),
           'прямоугольник вокруг куска': k_bbox, 'пересечение линий от краёв': k_meet}
 for d in DIR8:
@@ -421,8 +441,18 @@ def learn_additions(pairs):
                     Ay = (a == 0) & (b == y); Km = K(a, sc) & (a == 0)
                     if not np.all(Km[Ay]) or np.any(Km & ~anyadd): good = False; break   # покрыть всё, лишнее — только под другими новыми
                 if good: opts.append((kn, sc, K))
-        if not opts: return []
         per[y] = opts[:3]
+    for y in newc:
+        for A_, B_ in itertools.permutations(incol, 2):
+            K = (lambda A_, B_: lambda g, sc: k_row(g, A_) & k_col(g, B_))(A_, B_)
+            if all(np.all(K(a, None)[(a == 0) & (b == y)]) and not np.any(K(a, None) & (a == 0) & ~((a == 0) & (b != 0))) for a, b in pairs):
+                per[y] = [(f'пересечение строк цвета {A_} и столбцов цвета {B_}', None, K)] + per.get(y, [])
+        for A_, B_ in itertools.permutations(incol, 2):
+            for vf in (True, False):
+                K = k_lpath(A_, B_, vf)
+                if all(np.all(K(a, None)[(a == 0) & (b == y)]) and not np.any(K(a, None) & (a == 0) & ~((a == 0) & (b != 0))) for a, b in pairs):
+                    per[y] = [(f'уголок от {A_} к {B_} ({"сначала вертикаль" if vf else "сначала горизонталь"})', None, K)] + per.get(y, [])
+    if any(not per.get(y) for y in newc): return []
     out = []
     cols = list(per)
     for choice in itertools.product(*[per[y] for y in cols]):
@@ -589,3 +619,35 @@ def into_corners(k):
         sub = r[ty:ty+h, tx:tx+w]; sub[m != 0] = m[m != 0]
         return r
     return f
+
+# ---------------------------------------------------------------- цвет с линии
+def learn_linecolor(pairs):
+    """Перекраска: клетка берёт цвет первой цветной клетки своей строки (или столбца) — «проекция цвета»."""
+    if not anatomy(pairs).get('перекраска'): return []
+    out = []
+    for axis in (0, 1):
+        for side in ('начало', 'конец'):
+            for src in sorted(set.intersection(*[set(np.unique(a[a != b]).tolist()) for a, b in pairs])):
+                def f(g, axis=axis, side=side, src=src):
+                    G = g if axis == 0 else g.T; r = G.copy()
+                    for i, row in enumerate(G):
+                        nz = [v for v in (row if side == 'начало' else row[::-1]) if v != 0 and v != src]
+                        if not nz: continue
+                        r[i][row == src] = nz[0]
+                    return r if axis == 0 else r.T
+                if all(np.array_equal(f(a), b) for a, b in pairs):
+                    out.append((f'клетки цвета {src} берут цвет метки в {side} своей {"строки" if axis == 0 else "столбца"}', f))
+    return out
+
+def k_lpath(A, B, vfirst):
+    """Уголок: от каждой метки A до метки B — сначала по вертикали, потом по горизонтали (или наоборот)."""
+    def k(g, sc):
+        m = np.zeros(g.shape, bool); pa = _src(g, A); pb = _src(g, B)
+        if len(pa) != 1 or len(pb) != 1: return m
+        (y1, x1), (y2, x2) = pa[0], pb[0]
+        if vfirst:
+            m[min(y1, y2):max(y1, y2)+1, x1] = True; m[y2, min(x1, x2):max(x1, x2)+1] = True
+        else:
+            m[y1, min(x1, x2):max(x1, x2)+1] = True; m[min(y1, y2):max(y1, y2)+1, x2] = True
+        return m
+    return k
