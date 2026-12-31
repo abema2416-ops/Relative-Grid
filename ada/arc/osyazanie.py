@@ -185,7 +185,9 @@ def colors(S, i):
 
 def imagine(S, i, act, shifts):
     """Представить действие: (форма, часть, цвет)."""
-    sh, part, col = act; r = shapes(S, i, shifts).get(sh)
+    sh, part, col = act; mem = S.__dict__.setdefault('mem', {}); k = (i, tuple(shifts))
+    if k not in mem: mem[k] = shapes(S, i, shifts)
+    r = mem[k].get(sh)
     return paint(S, i, r, part, col)
 
 def paint(S, i, r, part, col, cols=None, ex=None):
@@ -262,12 +264,22 @@ def decide(t, f):
     while t[0] == 'если': t = t[3] if ((f[t[1]] == t[2]) if t[2] == int(t[2]) else (f[t[1]] > -t[2]-0.5)) else t[4]
     return t[1]
 
+RECENT = {}
+def scene_of(g, how):
+    """Кратковременная память: недавние сцены не ощупывать заново."""
+    k = (g.tobytes(), g.shape, how)
+    if k not in RECENT:
+        if len(RECENT) > 60: RECENT.clear()
+        RECENT[k] = Scene(g, how)
+    return RECENT[k]
+
 def act_out(g, how, tree, shifts):
-    S = Scene(g, how)
+    if len(uroki.comps(g, 0, *how)) > 60: return None
+    S = scene_of(g, how)
     if not S.things or len(S.things) > 60: return None
     r = np.zeros_like(g); top = {}
     for i, t in enumerate(S.things):
-        p = imagine(S, i, decide(tree, feel(S, i)), shifts)
+        p = imagine(S, i, tree[1] if tree[0] == 'действие' else decide(tree, feel(S, i)), shifts)
         if p is None: return None
         for k, v in p.items():
             if k in t.set: top[k] = v
