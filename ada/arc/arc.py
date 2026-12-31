@@ -214,6 +214,18 @@ def solve(task, budget=10.0):
                 if all(safe(fn, t) is not None for t in tests): add(nm, fn); break   # одна попытка — вторая остаётся другим методам
         except Exception:
             pass
+    # зрение: если фон цветной, посмотреть на задачу так, будто фон пустой, и применить уроки и основы
+    if len(cands) < 2 and os.environ.get('ADA_ZRENIE', '1') != '0':
+        try:
+            import zrenie, uroki, osnovy
+            s_ = zrenie.see(pairs, tests)
+            if s_:
+                P_, T_ = s_
+                for nm, fn in uroki.learn_all(P_, T_) + osnovy.learn_recolor(P_) + osnovy.learn_recolor_cells(P_) + osnovy.learn_additions(P_) + osnovy.learn_move(P_):
+                    g_ = zrenie.back(fn)
+                    if uroki.fits(g_, pairs) and all(safe(g_, t) is not None for t in tests): add('зрение (фон = пустота) → ' + nm, g_); break
+        except Exception:
+            pass
     # быстрые преобразования: цепочки до трёх шагов, но одинаковые результаты считаются одним состоянием
     def chain(c):
         def f(g):
