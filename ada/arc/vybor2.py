@@ -1,4 +1,4 @@
-# Две попытки из догадок всех: методы, взгляд, куски, осязание, рука, дума.
+# Две попытки из догадок всех: методы, взгляд, куски, осязание, рука, дума, связи.
 # python3 vybor2.py training|evaluation [порядок]
 import glob, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -48,13 +48,13 @@ def order(r, o, u, w, how):
 
 HOW = ['новое в конец', 'уверенное новое третьим', 'уверенное новое вторым', 'голоса уверенных', 'голоса без думы, дума потом', 'голоса, слабые методы ниже', 'неуверенные по силе']
 if __name__ == '__main__':
-    D = sys.argv[1]; hows = sys.argv[2:3] or HOW; s = 'tr' if D == 'training' else 'ev'; B = base(D); O_ = load(f'osA_{s}.*'); U = load(f'ruA_{s}.*'); Du = load(f'duA_{s}.*')
+    D = sys.argv[1]; hows = sys.argv[2:3] or HOW; s = 'tr' if D == 'training' else 'ev'; B = base(D); O_ = load(f'osA_{s}.*'); U = load(f'ruA_{s}.*'); Du = load(f'duA_{s}.*'); Sv = load(f'svA_{s}.*')
     old = {x['task'] for x in json.load(open(os.path.join(HERE, f'arc1_{D}_result.json'))) if x['решено_с_2']}
     for h in hows:
         log = []
         for f, r in sorted(B.items()):
-            S = [q['output'] for q in json.load(open(f'/home/claude/arcdata/arc1/data/{D}/' + f))['test']]; o, u, w = (q.get(f, {}).get('осязание', []) for q in (O_, U, Du)); a = order(r, o, u, w, h)
-            log.append({'task': f, 'решено_с_1': a[:1] == [S], 'решено_с_2': S in a, 'программы': [x[0] for x in r['методы']], 'взгляд': [x[0] for x in r['взгляд'][:1]], 'куски': [x[0] for x in r['куски'][:1]], 'осязание': [x[0] for x in o[:1]], 'рука': [x[0] for x in u[:1]], 'дума': [x[0] for x in w[:1]]})
+            S = [q['output'] for q in json.load(open(f'/home/claude/arcdata/arc1/data/{D}/' + f))['test']]; o, u, w, z = (q.get(f, {}).get('осязание', []) for q in (O_, U, Du, Sv)); a = order(r, o, u, w + z, h)
+            log.append({'task': f, 'решено_с_1': a[:1] == [S], 'решено_с_2': S in a, 'программы': [x[0] for x in r['методы']], 'взгляд': [x[0] for x in r['взгляд'][:1]], 'куски': [x[0] for x in r['куски'][:1]], 'осязание': [x[0] for x in o[:1]], 'рука': [x[0] for x in u[:1]], 'дума': [x[0] for x in w[:1]], 'связи': [x[0] for x in z[:1]]})
         n = {x['task'] for x in log if x['решено_с_2']}
-        print(f"{D} [{h}]: осязание {len(O_)}, рука {len(U)}, дума {len(Du)}; с 1-й {sum(x['решено_с_1'] for x in log)}, с 2 {len(n)}/400; новых {len(n - old)}, потеряно {sorted(old - n)}")
+        print(f"{D} [{h}]: осязание {len(O_)}, рука {len(U)}, дума {len(Du)}, связи {len(Sv)}; с 1-й {sum(x['решено_с_1'] for x in log)}, с 2 {len(n)}/400; новых {len(n - old)}, потеряно {sorted(old - n)}")
     if len(hows) == 1: json.dump(log, open(R + f'{D}_result2.json', 'w'), ensure_ascii=False, indent=1)
