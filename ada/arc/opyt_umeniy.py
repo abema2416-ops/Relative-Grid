@@ -4,7 +4,7 @@ import json, os, sys, glob
 import numpy as np
 import myslit, vybor2 as v, vybor3
 HERE = os.path.dirname(os.path.abspath(__file__)); R = '/home/claude/runs/'; D1 = '/home/claude/arcdata/arc1/data/'
-FILES = {'predmety': ['prA'], 'ruka': ['ruA'], 'svyazi': ['svA'], 'osyazanie': ['osA'], 'duma': ['duA'], 'soedinenie': ['soA'], 'obliki': ['obA'], 'miry': ['mrA'], 'programma': ['pgA'], 'ponyatiya': ['poA', 'pnA'], 'etazhi': ['etM']}
+FILES = {'predmety': ['prA'], 'ruka': ['ruA'], 'svyazi': ['svA'], 'osyazanie': ['osA'], 'duma': ['duA'], 'soedinenie': ['soA'], 'obliki': ['obA'], 'miry': ['mrA'], 'programma': ['pgA'], 'soyuz': ['szA'], 'ponyatiya': ['poA', 'pnA'], 'etazhi': ['etM']}
 COST = {'предмет': 0}
 def votes(D):
     """Сохранённые голоса всех умений: задача → {умение: ([(слова, ответы, уверенность)], секунды)}."""

@@ -2,7 +2,7 @@
 # python3 itog_vybor.py training|evaluation
 import json, sys
 import myslit, opyt_umeniy as op, vybor3, vybor2 as v
-vybor3.MODS = vybor3.MODS + [m for m in ('obA', 'mrA', 'pgA') if m not in vybor3.MODS]
+vybor3.MODS = vybor3.MODS + [m for m in ('obA', 'mrA', 'pgA', 'szA') if m not in vybor3.MODS]
 D = sys.argv[1]; EN = [0.93, 0.9]
 T = op.votes('training'); S = {f: op.sol('training', f) for f in T}; T2, S2 = op.fair2(); full = op.count({**T, **T2}, {**S, **S2}); TR = vybor3.table('training'); n0 = vybor3.learn(TR)
 X = T if D == 'training' else op.votes(D); Y = S if D == 'training' else {f: op.sol(D, f) for f in X}; TX = TR if D == 'training' else vybor3.table(D); res = []; lv = {}
