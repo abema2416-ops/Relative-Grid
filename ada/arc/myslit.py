@@ -7,7 +7,7 @@ import numpy as np
 import arc, uroki, duma
 HERE = os.path.dirname(os.path.abspath(__file__)); OPYT = os.path.join(HERE, 'opyt_umeniy.json')
 #        умение, этаж (0 — рефлекс, 1 — внимание, 2 — раздумье, 3 — глубокое раздумье)
-LEVELS = [('predmety', 0), ('ruka', 0), ('svyazi', 0), ('osyazanie', 1), ('duma', 1), ('vzglyad', 1), ('kuski', 1), ('soedinenie', 1), ('metody', 1), ('obliki', 2), ('instrukcii', 2), ('miry', 2), ('ponyatiya', 3), ('etazhi', 3)]
+LEVELS = [('predmety', 0), ('ruka', 0), ('svyazi', 0), ('osyazanie', 1), ('duma', 1), ('vzglyad', 1), ('kuski', 1), ('soedinenie', 1), ('metody', 1), ('obliki', 2), ('programma', 2), ('instrukcii', 2), ('miry', 2), ('ponyatiya', 3), ('etazhi', 3)]
 NAMES = ['рефлекс', 'внимание', 'раздумье', 'глубокое раздумье']; ENOUGH = [0.93, 0.9, 0.85, 2.0]
 def bins(f): return '1' if f >= 0.995 else '≥0.6' if f >= 0.6 else '>0' if f > 0 else '0'
 def experience(): return {tuple(k.split('|')): v for k, v in json.load(open(OPYT)).items()} if os.path.exists(OPYT) else {}

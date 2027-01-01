@@ -88,7 +88,7 @@ def quick(pairs, tests, mods, sec=6):
     return sorted(R, key=lambda q: -q[0])
 
 MODS = ('predmety', 'ruka', 'svyazi', 'osyazanie')
-def learn(pairs, tests, P=None, budget=45):
+def learn(pairs, tests, P=None, budget=45, mods=None, sec=6, most=99):
     n = len(pairs); R = []; t0 = time.time(); s = zrenie.see(pairs, tests); jobs = [('', pairs, tests, lambda i, r: r)]
     if s: bg = [zrenie.bg_of(t) for t in tests]; jobs = [('фон = пустота, ', s[0], s[1], lambda i, r: zrenie.swap(r, bg[i]))]
     for nm, Q, T, home in jobs:
@@ -97,12 +97,12 @@ def learn(pairs, tests, P=None, budget=45):
         for k, p in paints(G, n, outs).items():
             inv = [np.argsort(q) for q in p]; views.append((k, [(p[i][a].astype(a.dtype), p[i][b].astype(a.dtype)) for i, (a, b) in enumerate(Q)], [p[n+i][t].astype(t.dtype) for i, t in enumerate(T)], lambda i, r, inv=inv: inv[n+i][r].astype(r.dtype)))
         seen = set()
-        for k, P2, T2, back in views:
+        for k, P2, T2, back in views[:most]:
             if time.time() - t0 > budget: break
             z = b''.join(a.tobytes() for a, _ in P2)
             if z in seen: continue
             seen.add(z); P2 = [(np.ascontiguousarray(a), np.ascontiguousarray(b)) for a, b in P2]; T2 = [np.ascontiguousarray(t) for t in T2]
-            for fe, m, name, o in quick(P2, T2, MODS)[:3]:
+            for fe, m, name, o in quick(P2, T2, mods or MODS, sec)[:3]:
                 x = [np.ascontiguousarray(home(i, back(i, r))) for i, r in enumerate(o)]; R.append((fe, x, f'облик [{nm}{k}] → {name}'))
             if any(q[0] == 1 for q in R): break
     R.sort(key=lambda q: -q[0]); box = {}
