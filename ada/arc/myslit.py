@@ -51,4 +51,9 @@ def think(task, E=None, log=None, cap=(20, 15, 20, 60), levels=4):
         if B and 1 - B[0]['не'] >= ENOUGH[lvl]: break
     B = belief(votes, E)
     if log is not None: log.update({'этаж': NAMES[lvl], 'секунд': round(time.time() - t0, 1), 'вера': round(1 - B[0]['не'], 3) if B else 0, 'слова': B[0]['слова'] if B else '', 'голоса': raw})
+    if lvl >= 2 and B:                                                         # думала долго — проверь догадки здравым смыслом
+        import zdravyi
+        m = json.load(open(os.path.join(HERE, 'zdravyi.json'))); V = {}
+        for mod, L, t in raw: V[mod] = ([(s, o, f) for s, o, f in L], t)
+        return zdravyi.top(zdravyi.cands(V, E, task), tuple(np.array(m[k]) for k in ('w', 'mu', 'sd')))
     return [[x.tolist() for x in q['ответ']] for q in B[:2]]
