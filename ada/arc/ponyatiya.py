@@ -127,7 +127,24 @@ def base(g):
             hs.append(nd.label(~m, S4)[1] - 1); shp.append(m.tobytes() + bytes(m.shape))
         for i in (0, 1, 2): put(f'одноцветный кусок, дырок {i}', [q == i for q in hs])
         put('одноцветный кусок единственной формы', [shp.count(q) == 1 for q in shp]); put('одноцветный симметричный кусок', [q == np.frombuffer(q[:-2], bool).reshape(q[-2], q[-1])[:, ::-1].tobytes() + q[-2:] for q in shp])
+    if OBJ: r.update(things(g))
     return r
+
+OBJ = os.environ.get('ADA_PREDM', '0') == '1'
+OWN = 'предметы, '
+def things(g):
+    """Понятия про предметы и связи — как кирпичи для понятий про клетки."""
+    import predmety, osyazanie
+    r = {}; how = osyazanie.HOWS['одного цвета с углами']
+    if not 1 < len(uroki.comps(g, 0, *how)) <= 32: return r
+    tb = predmety.Table([g], how); mask = lambda z: np.isin(tb.sc[0].S.own, np.nonzero(z)[0])
+    for n in ('точно такой же формы', 'такой же, может быть повёрнутый', 'такой же, но повёрнутый', 'той же формы, но другого цвета', 'полная копия', 'того же числа клеток', 'касается его', 'вокруг него', 'внутри него', 'в тех же строках', 'в тех же столбцах', 'того же цвета'):
+        z = tb.R[n].any(1); r[(OWN + 'у которых есть ' + n,)] = mask(z); r[(OWN + 'у которых нет того, кто ' + n,)] = mask(~z)
+    same = tb.R['того же цвета']
+    for n, v in tb.attr.items():
+        r[(f'{OWN}у которых наибольшее «{n}»',)] = mask(v == v.max()); r[(f'{OWN}у которых наименьшее «{n}»',)] = mask(v == v.min())
+        r[(f'{OWN}у которых «{n}» больше, чем у всех того же цвета',)] = mask(~(same & (v[None] >= v[:, None])).any(1) & same.any(1))
+    c = np.bincount(tb.attr['копий']); u = tb.attr['копий']; r[(OWN + 'чья форма встречается чаще всего',)] = mask(u == u.max()); return r
 
 class Head:
     """Одна картина и всё, что про неё уже подумали."""
@@ -180,7 +197,7 @@ def invent(heads, target, start, known, limit=2.5, most_=5, price=5.0):
         s.sort(key=lambda q: -q[0]); return s[:n], H0
     L0 = sorted({e for h in heads for e in h.m if len(e) == 1 or e[0] == 'цвет'}, key=lambda e: (first.get(e[0], 9), str(e)))
     for e in L0: look(e, True)
-    roots = [e for e, _ in pool]
+    roots = [e for e, _ in pool if not e[0].startswith(OWN)]
     for e in known: look(e)
     for e in roots:
         for u in UN: look((u, e))
