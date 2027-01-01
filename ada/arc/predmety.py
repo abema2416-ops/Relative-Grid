@@ -86,6 +86,7 @@ def joint(tb, prt):
     S = [dict(tb.sc[a].shape[b]) for a, b in tb.loc]; cost = {}
     for d in S:
         for n in d: cost.setdefault(n, 0.0 if n == 'стоять' else 1.0 if n == 'исчезнуть' else 2.0)
+    by_sample(tb, S, cost)
     use = sorted((p for p in prt if (p[3] >= 0).any()), key=lambda p: (p[1] > 1.9 and 'цвет = ' not in p[0], p[1]))[:90]
     for pn, pc, col, who in use:
         for i in range(tb.N):
@@ -103,11 +104,37 @@ def joint(tb, prt):
             act('стать копией от угла', O.put(q.pic, t.y0, t.x0, sc), 1.6)
     return S, cost
 
+def rare_colours(tb):
+    """Цвета, которые знают не все предметы: например, по легенде «этот цвет значит тот»."""
+    names = {n for a, b in tb.loc for n in tb.sc[a].col[b] if n.startswith('по легенде')}
+    return {n: (1.0, np.array([tb.sc[a].col[b].get(n, 0) for a, b in tb.loc])) for n in names}
+
+def by_sample(tb, S, cost):
+    """Достроиться по образцу: рядом есть предмет побольше, частью которого я выгляжу, — стать таким же целиком."""
+    for k, q in enumerate(tb.sc):
+        o = tb.first[k]; T = q.S.things
+        for i, t in enumerate(T):
+            best = {}
+            for j, b in enumerate(T):
+                if i == j or b.n <= t.n or b.nc < 2 or t.n * 400 < b.n: continue
+                for m, p in enumerate(turns(b.pic)):
+                    p = np.ascontiguousarray(p); H, W = p.shape
+                    if H < t.h or W < t.w: continue
+                    hit = [(y, x) for y in range(H-t.h+1) for x in range(W-t.w+1) if ((p[y:y+t.h, x:x+t.w] == t.pic) | (t.pic == 0)).all()]
+                    if len(hit) != 1: continue
+                    y, x = hit[0]; r = {}; O.clip(p, t.y0-y, t.x0-x, q.S, r)
+                    for name, ok in (('достроиться по образцу', True), ('достроиться по образцу как есть', m == 0)):
+                        if ok: best.setdefault(name, {})[tuple(sorted(r.items()))] = (b.n, r)
+            for name, v in best.items():
+                if len(v) == 1 or name.endswith('есть'): S[o+i][name] = max(v.values(), key=lambda z: z[0])[1]; cost[name] = 1.5
+                else: S[o+i][name] = max(v.values(), key=lambda z: z[0])[1]; cost[name] = 2.0
+
 class Plan:
     """Задача «что сделать с каждым предметом»."""
     def __init__(s, tb, outs, sets):
         s.tb, s.outs = tb, outs; s.B, s.C, s.W = sets; s.prt = tb.partners(*sets); s.S, s.cost = joint(tb, s.prt); N = tb.N
         cn = [n for n in tb.sc[0].col[0] if all(n in tb.sc[a].col[b] for a, b in tb.loc)]; s.src = {n: (0.5 if n.startswith('свой') else 1.5, np.array([tb.sc[a].col[b][n] for a, b in tb.loc])) for n in cn if not n.startswith('цвет ') or not n[5:].isdigit()}
+        s.src.update(rare_colours(tb))
         for c in range(1, 10): s.src[f'цвет {c}'] = (1.0, np.full(N, c))
         for pn, pc, col, _ in s.prt: s.src['у: ' + pn] = (pc, col)
         s.need = [s.wants(i) if tb.at[i] < len(outs) else {} for i in range(N)]

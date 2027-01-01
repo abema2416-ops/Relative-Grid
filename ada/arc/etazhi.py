@@ -13,6 +13,7 @@ class Step(Pr.Plan):
         s.tb, s.outs = tb, outs; s.B, s.C, s.W = sets; s.prt = tb.partners(*sets); s.S, s.cost = Pr.joint(tb, s.prt); N = tb.N
         if STAMPS: s.stamps()
         cn = [n for n in tb.sc[0].col[0] if all(n in tb.sc[a].col[b] for a, b in tb.loc)]; s.src = {n: (0.5 if n.startswith('свой') else 1.5, np.array([tb.sc[a].col[b][n] for a, b in tb.loc])) for n in cn if not n.startswith('цвет ') or not n[5:].isdigit()}
+        s.src.update(Pr.rare_colours(tb))
         for c in range(1, 10): s.src[f'цвет {c}'] = (1.0, np.full(N, c))
         for pn, pc, col, _ in s.prt: s.src['у: ' + pn] = (pc, col)
         s.gain = {}                                                            # (форма, часть) → польза и нужный цвет для каждого предмета
