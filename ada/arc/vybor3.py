@@ -3,7 +3,7 @@
 # python3 vybor3.py training|evaluation
 import json, os, sys
 import vybor2 as v
-HERE = os.path.dirname(os.path.abspath(__file__)); MODS = ['osA', 'ruA', 'duA', 'svA', 'soA', 'miA', 'poA', 'prA', 'pnA']
+HERE = os.path.dirname(os.path.abspath(__file__)); MODS = ['osA', 'ruA', 'duA', 'svA', 'soA', 'miA', 'poA', 'prA', 'pnA', 'etM']
 def bins(f): return '1' if f == 1 else '≥0.6' if f >= 0.6 else '>0' if f > 0 else '0'
 
 def table(D):
