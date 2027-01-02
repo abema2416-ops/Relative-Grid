@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "ada": {
+      "command": "python",
+      "args": [
+        "C:\\Users\\User\\Desktop\\Ada\\ada_mcp.py",
+        "C:\\Users\\User\\Desktop\\Ada\\rabota",
+        "--kod"
+      ]
+    }
+  }
+}
